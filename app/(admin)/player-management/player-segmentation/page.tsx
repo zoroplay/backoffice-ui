@@ -1,478 +1,785 @@
 "use client";
 
-import React, { useMemo, useState, useEffect, useCallback } from "react";
-import { Plus, Upload, Gift, Info } from "lucide-react";
-
-import PageBreadcrumb from "@/components/common/PageBreadCrumb";
-import { DataTable } from "@/components/tables/DataTable";
-import Button from "@/components/ui/button/Button";
-import { Modal } from "@/components/ui/modal";
-import { useSearch } from "@/context/SearchContext";
-import { withAuth } from "@/utils/withAuth";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { PencilLine, Plus, RefreshCw, Trash2, Users } from "lucide-react";
+import { toast } from "sonner";
 
 import {
-  PlayerSegment,
-  SegmentPlayer,
-  playerSegments as initialSegments,
-} from "./data";
-import { createColumns } from "./columns";
+  clampPage,
+  createSegment,
+  deleteSegment,
+  emptySegmentDraft,
+  fetchBonuses,
+  fetchSegmentMembers,
+  fetchSegments,
+  paginateLocally,
+  segmentDraftFromRecord,
+  segmentFields,
+  segmentOperatorOptions,
+  truncateMessage,
+  updateSegment,
+  type BonusOption,
+  type SegmentDraft,
+  type SegmentMember,
+  type SegmentRecord,
+} from "@/app/(admin)/player-management/crmApi";
+import {
+  PlayerBadge,
+  PlayerManagementShell,
+  PlayerMetrics,
+  PlayerSection,
+} from "@/app/(admin)/player-management/components/PlayerManagementShell";
+import Button from "@/components/ui/button/Button";
+import { Modal, ModalBody, ModalFooter, ModalHeader } from "@/components/ui/modal/Modal";
+import Pagination from "@/components/tables/Pagination";
+import { emptyPagination, type Pagination as PaginationMeta } from "@/app/(admin)/tickets/components/ticketApiHelpers";
+import { withAuth } from "@/utils/withAuth";
 
-interface SegmentFormState {
-  id?: string;
-  name: string;
-  minOdd: string;
-  minSelection: string;
-  errorMessage: string;
-}
+type ModalMode = "create" | "edit" | "view";
+type ModalTab = "details" | "members";
 
-const bonusOptions = [
-  { label: "Weekly Cashback", value: "cashback" },
-  { label: "Free Bets", value: "free-bet" },
-  { label: "VIP Gift", value: "vip-gift" },
-];
+const tablePageSize = 10;
+const membersPageSize = 10;
+const inputClassName =
+  "h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 shadow-theme-xs outline-hidden transition focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100";
+const textareaClassName =
+  "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 shadow-theme-xs outline-hidden transition focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100";
+const selectClassName = inputClassName;
 
 function PlayerSegmentationPage() {
-  const [segments, setSegments] = useState<PlayerSegment[]>(initialSegments);
-  const [filteredSegments, setFilteredSegments] = useState<PlayerSegment[]>(initialSegments);
+  const [segments, setSegments] = useState<SegmentRecord[]>([]);
+  const [bonuses, setBonuses] = useState<BonusOption[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState("");
+  const [page, setPage] = useState(1);
 
-  const [isSegmentModalOpen, setSegmentModalOpen] = useState(false);
-  const [segmentForm, setSegmentForm] = useState<SegmentFormState>({
-    name: "",
-    minOdd: "",
-    minSelection: "",
-    errorMessage: "",
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalMode, setModalMode] = useState<ModalMode>("create");
+  const [activeTab, setActiveTab] = useState<ModalTab>("details");
+  const [selectedSegment, setSelectedSegment] = useState<SegmentRecord | null>(null);
+  const [form, setForm] = useState<SegmentDraft>(emptySegmentDraft);
+
+  const [memberRows, setMemberRows] = useState<SegmentMember[]>([]);
+  const [membersLoading, setMembersLoading] = useState(false);
+  const [membersPage, setMembersPage] = useState(1);
+  const [membersPagination, setMembersPagination] = useState<PaginationMeta>({
+    ...emptyPagination,
+    per_page: membersPageSize,
   });
 
-  const [isManagePlayersOpen, setManagePlayersOpen] = useState(false);
-  const [activeSegment, setActiveSegment] = useState<PlayerSegment | null>(null);
-  const [playerSearch, setPlayerSearch] = useState("");
-
-  const [isUploadModalOpen, setUploadModalOpen] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-
-  const [isBonusModalOpen, setBonusModalOpen] = useState(false);
-  const [bonusForm, setBonusForm] = useState({ bonus: "", amount: "0" });
-
-  const { query, setPlaceholder, resetPlaceholder } = useSearch();
-
-  const resetSegmentForm = useCallback(() => {
-    setSegmentForm({
-      id: undefined,
-      name: "",
-      minOdd: "",
-      minSelection: "",
-      errorMessage: "",
-    });
-  }, []);
-
-  const handleAddSegment = useCallback(() => {
-    resetSegmentForm();
-    setSegmentModalOpen(true);
-  }, [resetSegmentForm]);
-
-  const handleEditSegment = useCallback((segment: PlayerSegment) => {
-    setSegmentForm({
-      id: segment.id,
-      name: segment.name,
-      minOdd: segment.minOdd.toString(),
-      minSelection: segment.minSelection.toString(),
-      errorMessage: segment.errorMessage,
-    });
-    setSegmentModalOpen(true);
-  }, []);
-
-  const handleManagePlayers = useCallback((segment: PlayerSegment) => {
-    setActiveSegment(segment);
-    setPlayerSearch("");
-    setManagePlayersOpen(true);
-  }, []);
-
-  const handleDeleteSegment = useCallback((id: string) => {
-    setSegments((prev) => prev.filter((segment) => segment.id !== id));
-  }, []);
-
-  useEffect(() => {
-    setPlaceholder("Search by Name or Created By");
-
-    return () => {
-      resetPlaceholder();
-    };
-  }, [resetPlaceholder, setPlaceholder]);
-
-  useEffect(() => {
-    const trimmed = query.trim().toLowerCase();
-    if (!trimmed) {
-      setFilteredSegments(segments);
-      return;
-    }
-
-    setFilteredSegments(
-      segments.filter((segment) =>
-        [segment.name, segment.createdBy]
-          .map((field) => field.toLowerCase())
-          .some((field) => field.includes(trimmed))
-      )
-    );
-  }, [query, segments]);
-
-  const columns = useMemo(
-    () =>
-      createColumns({
-        onEdit: handleEditSegment,
-        onManagePlayers: handleManagePlayers,
-        onDelete: handleDeleteSegment,
-      }),
-    [handleDeleteSegment, handleEditSegment, handleManagePlayers]
+  const paginatedSegments = useMemo(
+    () => paginateLocally(segments, page, tablePageSize),
+    [segments, page]
   );
 
-  function handleSegmentSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  const isViewMode = modalMode === "view";
 
-    const minOdd = parseFloat(segmentForm.minOdd);
-    const minSelection = parseInt(segmentForm.minSelection, 10);
+  const metrics = useMemo(() => {
+    const withBonus = segments.filter((segment) => Boolean(segment.bonusId)).length;
+    const withMessages = segments.filter((segment) => Boolean(segment.message)).length;
 
-    if (!segmentForm.name.trim() || Number.isNaN(minOdd) || Number.isNaN(minSelection)) {
-      return;
-    }
+    return [
+      { label: "Segments", value: String(segments.length), detail: "CRM segment definitions" },
+      { label: "Bonuses", value: String(bonuses.length), detail: "Available awards" },
+      { label: "With Bonus", value: String(withBonus), detail: "Segments linked to a bonus" },
+      { label: "Messaging", value: String(withMessages), detail: "Segments with message copy" },
+    ];
+  }, [bonuses.length, segments]);
 
-    if (segmentForm.id) {
-      setSegments((prev) =>
-        prev.map((segment) =>
-          segment.id === segmentForm.id
-            ? {
-                ...segment,
-                name: segmentForm.name.trim(),
-                minOdd,
-                minSelection,
-                errorMessage: segmentForm.errorMessage,
-              }
-            : segment
-        )
-      );
+  const loadSegments = useCallback(async (showLoader = true) => {
+    if (showLoader) {
+      setLoading(true);
     } else {
-      const newSegment: PlayerSegment = {
-        id: `seg-${Date.now()}`,
-        name: segmentForm.name.trim(),
-        minOdd,
-        minSelection,
-        createdBy: "You",
-        errorMessage: segmentForm.errorMessage,
-        players: [],
-      };
-
-      setSegments((prev) => [newSegment, ...prev]);
+      setRefreshing(true);
     }
 
-    setSegmentModalOpen(false);
-    resetSegmentForm();
-  }
-
-  const visiblePlayers: SegmentPlayer[] = useMemo(() => {
-    const list = activeSegment?.players ?? [];
-    const trimmed = playerSearch.trim().toLowerCase();
-
-    if (!trimmed) {
-      return list;
+    try {
+      const rows = await fetchSegments();
+      setSegments(rows);
+      setPage((current) => clampPage(current, rows.length, tablePageSize));
+    } catch (error) {
+      setSegments([]);
+      toast.error(error instanceof Error ? error.message : "Unable to fetch segments");
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
     }
+  }, []);
 
-    return list.filter((player) => player.username.toLowerCase().includes(trimmed));
-  }, [activeSegment?.players, playerSearch]);
+  const loadBonuses = useCallback(async () => {
+    try {
+      const rows = await fetchBonuses();
+      setBonuses(rows);
+    } catch (error) {
+      setBonuses([]);
+      toast.error(error instanceof Error ? error.message : "Unable to fetch bonuses");
+    }
+  }, []);
 
   useEffect(() => {
-    if (!isSegmentModalOpen && !isManagePlayersOpen && !isUploadModalOpen && !isBonusModalOpen) {
-      setSelectedFile(null);
+    void loadSegments(true);
+    void loadBonuses();
+  }, [loadBonuses, loadSegments]);
+
+  const loadMembers = useCallback(
+    async (segment: SegmentRecord, requestedPage: number) => {
+      setMembersLoading(true);
+
+      try {
+        const result = await fetchSegmentMembers(segment, requestedPage, membersPageSize);
+        setMemberRows(result.rows);
+        setMembersPagination(result.pagination);
+      } catch (error) {
+        setMemberRows([]);
+        setMembersPagination({
+          ...emptyPagination,
+          current_page: requestedPage,
+          per_page: membersPageSize,
+        });
+        toast.error(error instanceof Error ? error.message : "Unable to fetch segment members");
+      } finally {
+        setMembersLoading(false);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (!modalOpen || activeTab !== "members" || !selectedSegment) return;
+    void loadMembers(selectedSegment, membersPage);
+  }, [activeTab, loadMembers, membersPage, modalOpen, selectedSegment]);
+
+  const resetMemberState = useCallback(() => {
+    setMemberRows([]);
+    setMembersPage(1);
+    setMembersPagination({
+      ...emptyPagination,
+      per_page: membersPageSize,
+    });
+  }, []);
+
+  const openCreateModal = useCallback(() => {
+    setSelectedSegment(null);
+    setModalMode("create");
+    setActiveTab("details");
+    setForm(emptySegmentDraft());
+    resetMemberState();
+    setModalOpen(true);
+  }, [resetMemberState]);
+
+  const openViewModal = useCallback(
+    (segment: SegmentRecord) => {
+      setSelectedSegment(segment);
+      setModalMode("view");
+      setActiveTab("details");
+      setForm(segmentDraftFromRecord(segment));
+      resetMemberState();
+      setModalOpen(true);
+    },
+    [resetMemberState]
+  );
+
+  const openEditModal = useCallback(
+    (segment: SegmentRecord) => {
+      setSelectedSegment(segment);
+      setModalMode("edit");
+      setActiveTab("details");
+      setForm(segmentDraftFromRecord(segment));
+      resetMemberState();
+      setModalOpen(true);
+    },
+    [resetMemberState]
+  );
+
+  const closeModal = useCallback(() => {
+    setModalOpen(false);
+    setSaving(false);
+    setModalMode("create");
+    setActiveTab("details");
+    setSelectedSegment(null);
+    setForm(emptySegmentDraft());
+    resetMemberState();
+  }, [resetMemberState]);
+
+  const updateCondition = useCallback(
+    (index: number, key: keyof SegmentDraft["ruleJson"]["conditions"][number], value: string) => {
+      setForm((current) => ({
+        ...current,
+        ruleJson: {
+          ...current.ruleJson,
+          conditions: current.ruleJson.conditions.map((condition, conditionIndex) =>
+            conditionIndex === index ? { ...condition, [key]: value } : condition
+          ),
+        },
+      }));
+    },
+    []
+  );
+
+  const addCondition = useCallback(() => {
+    setForm((current) => ({
+      ...current,
+      ruleJson: {
+        ...current.ruleJson,
+        conditions: [...current.ruleJson.conditions, { field: "", operator: ">=", value: "" }],
+      },
+    }));
+  }, []);
+
+  const removeCondition = useCallback((index: number) => {
+    setForm((current) => {
+      if (current.ruleJson.conditions.length === 1) return current;
+
+      return {
+        ...current,
+        ruleJson: {
+          ...current.ruleJson,
+          conditions: current.ruleJson.conditions.filter((_, conditionIndex) => conditionIndex !== index),
+        },
+      };
+    });
+  }, []);
+
+  const toggleRuleOperator = useCallback(() => {
+    setForm((current) => ({
+      ...current,
+      ruleJson: {
+        ...current.ruleJson,
+        operator: current.ruleJson.operator === "OR" ? "AND" : "OR",
+      },
+    }));
+  }, []);
+
+  const validateForm = useCallback(() => {
+    if (!form.name.trim() || !form.description.trim()) {
+      toast.error("Name and description are required.");
+      return false;
     }
-  }, [isSegmentModalOpen, isManagePlayersOpen, isUploadModalOpen, isBonusModalOpen]);
+
+    if (modalMode === "create" && !form.code.trim()) {
+      toast.error("Code is required.");
+      return false;
+    }
+
+    const invalidCondition = form.ruleJson.conditions.find(
+      (condition) => !condition.field || !condition.operator || condition.value === ""
+    );
+
+    if (invalidCondition) {
+      toast.error("Each condition needs a field, operator and value.");
+      return false;
+    }
+
+    return true;
+  }, [form, modalMode]);
+
+  const handleSave = useCallback(async () => {
+    if (isViewMode || !validateForm()) return;
+
+    setSaving(true);
+
+    try {
+      if (modalMode === "create") {
+        await createSegment(form);
+        toast.success("Segment has been created successfully.");
+      } else {
+        await updateSegment(form);
+        toast.success("Segment has been updated successfully.");
+      }
+
+      closeModal();
+      await loadSegments(false);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to save segment");
+    } finally {
+      setSaving(false);
+    }
+  }, [closeModal, form, isViewMode, loadSegments, modalMode, validateForm]);
+
+  const handleDelete = useCallback(
+    async (segment: SegmentRecord) => {
+      if (!segment.id) {
+        toast.error("Segment ID is missing.");
+        return;
+      }
+
+      const confirmed = window.confirm(`Delete segment "${segment.name || segment.code}"?`);
+      if (!confirmed) return;
+
+      setDeletingId(segment.id);
+
+      try {
+        await deleteSegment(segment.id);
+        toast.success("Segment has been deleted.");
+        await loadSegments(false);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Unable to delete segment");
+      } finally {
+        setDeletingId("");
+      }
+    },
+    [loadSegments]
+  );
+
+  const switchToEdit = useCallback(() => {
+    setModalMode("edit");
+    setActiveTab("details");
+  }, []);
+
+  const handleMembersTab = useCallback(() => {
+    setActiveTab("members");
+    setMembersPage(1);
+  }, []);
+
+  const bonusName = useCallback(
+    (bonusId: string) => bonuses.find((bonus) => bonus.id === String(bonusId))?.name || "-",
+    [bonuses]
+  );
 
   return (
-    <div className="space-y-6 p-4">
-      <PageBreadcrumb pageTitle="Player Segmentation" />
+    <PlayerManagementShell
+      title="Player Segmentation"
+      description="Create and manage CRM segments for player targeting, dynamic rules, attached bonuses, and member inspection."
+    >
+      <PlayerMetrics metrics={metrics} />
 
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          Create rules to group players and manage bonuses or campaigns for each segment.
-        </p>
-        <Button
-          variant="primary"
-          className="inline-flex items-center gap-2"
-          onClick={handleAddSegment}
-        >
-        <Plus className="h-4 w-4" />
-          New Segment
-        </Button>
-      </div>
+      <PlayerSection
+        title="CRM Segments"
+        description="This route now uses the live CRM segment endpoints from the source application."
+      >
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-sm text-gray-500 dark:text-gray-400">
+            {paginatedSegments.pagination.total
+              ? `Showing ${paginatedSegments.pagination.from}-${paginatedSegments.pagination.to} of ${paginatedSegments.pagination.total} segments`
+              : "No segment found"}
+          </div>
 
-       <span className="flex items-center gap-1 mb-2 text-gray-500 dark:text-gray-400">  <Info className="h-4 w-4" />
-        <p className="text-sm text-gray-500 dark:text-gray-400">Use the global search to filter by Name or Created By. </p>
-      </span>      
-      <DataTable columns={columns} data={filteredSegments} />
-
-      {/* Add / Edit Segment */}
-      <Modal isOpen={isSegmentModalOpen} onClose={() => setSegmentModalOpen(false)} className="!max-w-lg">
-        <div className="w-full px-4 py-6 sm:px-6 sm:py-8">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-            {segmentForm.id ? "Edit Player Segment" : "Add Player Segment"}
-          </h2>
-
-          <form className="mt-6 space-y-4" onSubmit={handleSegmentSubmit}>
-            <div className="space-y-1">
-              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Title</label>
-              <input
-                type="text"
-                value={segmentForm.name}
-                onChange={(event) =>
-                  setSegmentForm((prev) => ({ ...prev, name: event.target.value }))
-                }
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-hidden focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-                placeholder="Enter a segment name"
-              />
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1">
-                <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Min odd per game
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  step="0.1"
-                  value={segmentForm.minOdd}
-                  onChange={(event) =>
-                    setSegmentForm((prev) => ({ ...prev, minOdd: event.target.value }))
-                  }
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-hidden focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-                  placeholder="e.g. 2.5"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Min selection per ticket
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={segmentForm.minSelection}
-                  onChange={(event) =>
-                    setSegmentForm((prev) => ({ ...prev, minSelection: event.target.value }))
-                  }
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-hidden focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-                  placeholder="e.g. 3"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                Error message
-              </label>
-              <textarea
-                value={segmentForm.errorMessage}
-                onChange={(event) =>
-                  setSegmentForm((prev) => ({ ...prev, errorMessage: event.target.value }))
-                }
-                className="h-24 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-hidden focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-                placeholder="Custom error message when rules are not met"
-              />
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setSegmentModalOpen(false);
-                  resetSegmentForm();
-                }}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" variant="primary">
-                Save Segment
-              </Button>
-            </div>
-          </form> 
-        </div>
-      </Modal>
-
-      {/* Manage Players */}
-      <Modal isOpen={isManagePlayersOpen} onClose={() => setManagePlayersOpen(false)} className="!max-w-lg">
-        <div className="w-full px-4 py-6 sm:px-6 sm:py-8">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-            Manage Players for {activeSegment?.name}
-          </h2>
-
-          <div className="mt-4 flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2">
             <Button
               variant="outline"
-              className="inline-flex items-center gap-2"
-              onClick={() => setUploadModalOpen(true)}
+              onClick={() => void loadSegments(false)}
+              disabled={refreshing}
+              startIcon={<RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />}
             >
-              <Upload className="h-4 w-4" />
-              Upload Players
+              Refresh
             </Button>
-            <Button
-              variant="primary"
-              className="inline-flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600"
-              onClick={() => setBonusModalOpen(true)}
-            >
-              <Gift className="h-4 w-4" />
-              Assign Bonus
+            <Button onClick={openCreateModal} startIcon={<Plus className="h-4 w-4" />}>
+              New Segment
             </Button>
           </div>
+        </div>
 
-          <div className="mt-6">
-            <input
-              type="text"
-              value={playerSearch}
-              onChange={(event) => setPlayerSearch(event.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-hidden focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-              placeholder="Search players"
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
+            <thead className="bg-gray-50 dark:bg-gray-900">
+              <tr>
+                {["Name", "Code", "Description", "Message", "Bonus", "Actions"].map((header) => (
+                  <th
+                    key={header}
+                    className="whitespace-nowrap px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200"
+                  >
+                    {header}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-10 text-center text-gray-500 dark:text-gray-400">
+                    Loading segments...
+                  </td>
+                </tr>
+              ) : paginatedSegments.rows.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-10 text-center text-gray-500 dark:text-gray-400">
+                    No segment found
+                  </td>
+                </tr>
+              ) : (
+                paginatedSegments.rows.map((segment) => (
+                  <tr key={segment.id || segment.code}>
+                    <td className="px-4 py-3">
+                      <button
+                        type="button"
+                        className="font-semibold text-brand-500 hover:text-brand-600"
+                        onClick={() => openViewModal(segment)}
+                      >
+                        {segment.name || "Untitled segment"}
+                      </button>
+                    </td>
+                    <td className="px-4 py-3 text-gray-700 dark:text-gray-300">
+                      {segment.code || "-"}
+                    </td>
+                    <td className="px-4 py-3 text-gray-700 dark:text-gray-300">
+                      {segment.description || "-"}
+                    </td>
+                    <td className="px-4 py-3 text-gray-700 dark:text-gray-300">
+                      {truncateMessage(segment.message)}
+                    </td>
+                    <td className="px-4 py-3 text-gray-700 dark:text-gray-300">
+                      {bonusName(segment.bonusId)}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          className="rounded-lg border border-gray-200 p-2 text-gray-600 transition hover:border-brand-500 hover:text-brand-500 dark:border-gray-700 dark:text-gray-300"
+                          onClick={() => openEditModal(segment)}
+                          aria-label={`Edit ${segment.name || segment.code}`}
+                        >
+                          <PencilLine className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          className="rounded-lg border border-red-200 p-2 text-red-600 transition hover:bg-red-50 dark:border-red-500/30 dark:text-red-300"
+                          onClick={() => void handleDelete(segment)}
+                          disabled={deletingId === segment.id}
+                          aria-label={`Delete ${segment.name || segment.code}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {paginatedSegments.pagination.last_page && paginatedSegments.pagination.last_page > 1 ? (
+          <div className="mt-4 flex justify-end">
+            <Pagination
+              currentPage={paginatedSegments.pagination.current_page}
+              totalPages={paginatedSegments.pagination.last_page}
+              onPageChange={setPage}
             />
           </div>
+        ) : null}
+      </PlayerSection>
 
-          <div className="mt-6 space-y-3">
-            {visiblePlayers.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-gray-200 p-8 text-center text-sm text-gray-500 dark:border-gray-700 dark:text-gray-400">
-                No players have been added to this segment yet.
+      <Modal
+        isOpen={modalOpen}
+        onClose={closeModal}
+        size="4xl"
+        closeOnBackdrop={!saving}
+        closeOnEscape={!saving}
+      >
+        <ModalHeader>
+          {modalMode === "create"
+            ? "Create Segment"
+            : modalMode === "edit"
+              ? "Edit Segment"
+              : "Segment Details"}
+        </ModalHeader>
+
+        {modalMode !== "create" ? (
+          <div className="border-b border-gray-200 bg-gray-50 px-6 dark:border-gray-700 dark:bg-gray-950/40">
+            <div className="flex items-center gap-4">
+              <button
+                type="button"
+                className={`border-b-2 px-1 py-3 text-sm font-medium ${
+                  activeTab === "details"
+                    ? "border-brand-500 text-brand-500"
+                    : "border-transparent text-gray-500 dark:text-gray-400"
+                }`}
+                onClick={() => setActiveTab("details")}
+              >
+                Details
+              </button>
+              <button
+                type="button"
+                className={`border-b-2 px-1 py-3 text-sm font-medium ${
+                  activeTab === "members"
+                    ? "border-brand-500 text-brand-500"
+                    : "border-transparent text-gray-500 dark:text-gray-400"
+                }`}
+                onClick={handleMembersTab}
+              >
+                Members
+                <span className="ml-2 inline-flex rounded-full bg-brand-500 px-2 py-0.5 text-xs text-white">
+                  {membersPagination.total}
+                </span>
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        <ModalBody className="space-y-5">
+          {activeTab === "members" && modalMode !== "create" ? (
+            <section className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-semibold text-gray-900 dark:text-white">
+                    Segment Members
+                  </h3>
+                  <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                    Live member lookup for the selected CRM segment.
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  onClick={() => selectedSegment && void loadMembers(selectedSegment, membersPage)}
+                  disabled={membersLoading || !selectedSegment}
+                  startIcon={<Users className="h-4 w-4" />}
+                >
+                  Refresh Members
+                </Button>
               </div>
-            ) : (
-              <ul className="space-y-2">
-                {visiblePlayers.map((player) => (
-                  <li
-                    key={player.id}
-                    className="flex items-center justify-between rounded-lg border border-gray-200 px-4 py-3 text-sm dark:border-gray-700"
+
+              <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
+                <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
+                  <thead className="bg-gray-50 dark:bg-gray-900">
+                    <tr>
+                      {["User ID", "Username", "Status"].map((header) => (
+                        <th
+                          key={header}
+                          className="whitespace-nowrap px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200"
+                        >
+                          {header}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
+                    {membersLoading ? (
+                      <tr>
+                        <td colSpan={3} className="px-4 py-10 text-center text-gray-500 dark:text-gray-400">
+                          Loading members...
+                        </td>
+                      </tr>
+                    ) : memberRows.length === 0 ? (
+                      <tr>
+                        <td colSpan={3} className="px-4 py-10 text-center text-gray-500 dark:text-gray-400">
+                          No members found in this segment.
+                        </td>
+                      </tr>
+                    ) : (
+                      memberRows.map((member) => (
+                        <tr key={member.id}>
+                          <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{member.userId}</td>
+                          <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{member.username}</td>
+                          <td className="px-4 py-3">
+                            <PlayerBadge tone="info">{member.status}</PlayerBadge>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {membersPagination.last_page && membersPagination.last_page > 1 ? (
+                <div className="flex justify-end">
+                  <Pagination
+                    currentPage={membersPagination.current_page}
+                    totalPages={membersPagination.last_page}
+                    onPageChange={setMembersPage}
+                  />
+                </div>
+              ) : null}
+            </section>
+          ) : (
+            <section className="space-y-5">
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field label="Code">
+                  <input
+                    value={form.code}
+                    onChange={(event) =>
+                      setForm((current) => ({ ...current, code: event.target.value.toUpperCase() }))
+                    }
+                    disabled={isViewMode || modalMode === "edit"}
+                    className={inputClassName}
+                    placeholder="e.g. VIP_GOLD"
+                  />
+                </Field>
+
+                <Field label="Bonus">
+                  <select
+                    value={form.bonusId}
+                    onChange={(event) =>
+                      setForm((current) => ({ ...current, bonusId: event.target.value }))
+                    }
+                    disabled={isViewMode}
+                    className={selectClassName}
                   >
-                    <div>
-                      <p className="font-medium text-gray-900 dark:text-white">
-                        {player.username}
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        Status: {player.status}
-                      </p>
-                    </div>
+                    <option value="">No bonus</option>
+                    {bonuses.map((bonus) => (
+                      <option key={bonus.id} value={bonus.id}>
+                        {bonus.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
+
+              <Field label="Name">
+                <input
+                  value={form.name}
+                  onChange={(event) =>
+                    setForm((current) => ({ ...current, name: event.target.value }))
+                  }
+                  disabled={isViewMode}
+                  className={inputClassName}
+                  placeholder="Accumulator Betting Lovers"
+                />
+              </Field>
+
+              <Field label="Description">
+                <textarea
+                  rows={3}
+                  value={form.description}
+                  onChange={(event) =>
+                    setForm((current) => ({ ...current, description: event.target.value }))
+                  }
+                  disabled={isViewMode}
+                  className={textareaClassName}
+                  placeholder="Users who mostly place accumulator bets"
+                />
+              </Field>
+
+              <Field label="Message">
+                <textarea
+                  rows={3}
+                  value={form.message}
+                  onChange={(event) =>
+                    setForm((current) => ({ ...current, message: event.target.value }))
+                  }
+                  disabled={isViewMode}
+                  className={textareaClassName}
+                  placeholder="Optional CRM message copy"
+                />
+              </Field>
+
+              <section className="space-y-4 rounded-xl border border-gray-200 p-4 dark:border-gray-800">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-base font-semibold text-gray-900 dark:text-white">
+                      Rule Builder
+                    </h3>
+                    <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                      Conditions are sent to the same `ruleJson` contract used by the Nuxt app.
+                    </p>
+                  </div>
+
+                  {!isViewMode ? (
                     <Button
                       variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        if (!activeSegment) return;
-                        setSegments((prev) =>
-                          prev.map((segment) =>
-                            segment.id === activeSegment.id
-                              ? {
-                                  ...segment,
-                                  players: segment.players.filter((p) => p.id !== player.id),
-                                }
-                              : segment
-                          )
-                        );
-                        setActiveSegment((prev) =>
-                          prev
-                            ? {
-                                ...prev,
-                                players: prev.players.filter((p) => p.id !== player.id),
-                              }
-                            : prev
-                        );
-                      }}
+                      onClick={addCondition}
+                      startIcon={<Plus className="h-4 w-4" />}
                     >
-                      Remove
+                      Add condition
                     </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
-      </Modal>
+                  ) : null}
+                </div>
 
-      {/* Upload Players */}
-      <Modal isOpen={isUploadModalOpen} onClose={() => setUploadModalOpen(false)} className="!max-w-md">
-        <div className="w-full px-4 py-6 sm:px-6 sm:py-8 space-y-4">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Upload Players</h3>
-          <label className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 p-6 text-center text-sm text-gray-500 hover:border-brand-500 hover:text-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400">
-            <span>Choose a CSV file or drop it here</span>
-            <input
-              type="file"
-              accept=".csv"
-              className="hidden"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) {
-                  setSelectedFile(file);
-                }
-              }}
-            />
-          </label>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Selected file: {selectedFile ? selectedFile.name : "No file selected"}
-          </p>
-          <div className="flex items-center justify-end gap-3 pt-2">
-            <Button variant="outline" onClick={() => setUploadModalOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              onClick={() => {
-                setUploadModalOpen(false);
-              }}
-            >
-              Upload
-            </Button>
-          </div>
-        </div>
-      </Modal>
+                <div className="space-y-3">
+                  {form.ruleJson.conditions.map((condition, index) => (
+                    <div key={`${condition.field}-${index}`} className="grid gap-3 md:grid-cols-[1.4fr,0.8fr,1fr,auto]">
+                      <select
+                        value={condition.field}
+                        onChange={(event) => updateCondition(index, "field", event.target.value)}
+                        disabled={isViewMode}
+                        className={selectClassName}
+                      >
+                        <option value="">Select field</option>
+                        {segmentFields.map((field) => (
+                          <option key={field.value} value={field.value}>
+                            {field.label}
+                          </option>
+                        ))}
+                      </select>
 
-      {/* Assign Bonus */}
-      <Modal isOpen={isBonusModalOpen} onClose={() => setBonusModalOpen(false)} className="!max-w-md">
-        <div className="w-full px-4 py-6 sm:px-6 sm:py-8 space-y-4">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Assign Mass Bonus</h3>
-          <div className="space-y-1">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Bonus</label>
-            <select
-              value={bonusForm.bonus}
-              onChange={(event) => setBonusForm((prev) => ({ ...prev, bonus: event.target.value }))}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-hidden focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-            >
-              <option value="">Select a bonus</option>
-              {bonusOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-1">
-            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Amount</label>
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              value={bonusForm.amount}
-              onChange={(event) => setBonusForm((prev) => ({ ...prev, amount: event.target.value }))}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-hidden focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-            />
-          </div>
-          <div className="flex items-center justify-end gap-3 pt-2">
-            <Button variant="outline" onClick={() => setBonusModalOpen(false)}>
-              Cancel
+                      <select
+                        value={condition.operator}
+                        onChange={(event) => updateCondition(index, "operator", event.target.value)}
+                        disabled={isViewMode}
+                        className={selectClassName}
+                      >
+                        {segmentOperatorOptions.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+
+                      <input
+                        value={condition.value}
+                        onChange={(event) => updateCondition(index, "value", event.target.value)}
+                        disabled={isViewMode}
+                        className={inputClassName}
+                        placeholder={condition.operator === "IN" ? "Comma-separated values" : "Value"}
+                      />
+
+                      {!isViewMode ? (
+                        <button
+                          type="button"
+                          className="inline-flex h-10 items-center justify-center rounded-lg border border-red-200 px-3 text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-500/30 dark:text-red-300"
+                          onClick={() => removeCondition(index)}
+                          disabled={form.ruleJson.conditions.length === 1}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-3 rounded-lg bg-gray-50 px-4 py-3 dark:bg-gray-950/50">
+                  <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    Rule operator
+                  </span>
+                  <button
+                    type="button"
+                    onClick={toggleRuleOperator}
+                    disabled={isViewMode}
+                    className={`inline-flex h-7 w-12 items-center rounded-full transition ${
+                      form.ruleJson.operator === "OR" ? "bg-brand-500" : "bg-gray-300 dark:bg-gray-700"
+                    } ${isViewMode ? "cursor-not-allowed opacity-60" : ""}`}
+                    aria-pressed={form.ruleJson.operator === "OR"}
+                  >
+                    <span
+                      className={`h-5 w-5 rounded-full bg-white transition ${
+                        form.ruleJson.operator === "OR" ? "translate-x-6" : "translate-x-1"
+                      }`}
+                    />
+                  </button>
+                  <PlayerBadge tone="info">{form.ruleJson.operator}</PlayerBadge>
+                </div>
+              </section>
+            </section>
+          )}
+        </ModalBody>
+
+        <ModalFooter>
+          <Button variant="outline" onClick={closeModal} disabled={saving || membersLoading}>
+            Cancel
+          </Button>
+          {isViewMode && activeTab === "details" ? (
+            <Button onClick={switchToEdit} startIcon={<PencilLine className="h-4 w-4" />}>
+              Edit Segment
             </Button>
-            <Button
-              variant="primary"
-              onClick={() => {
-                setBonusModalOpen(false);
-              }}
-            >
-              Assign Bonus
+          ) : activeTab === "details" ? (
+            <Button onClick={() => void handleSave()} disabled={saving}>
+              {saving ? "Saving..." : modalMode === "create" ? "Create Segment" : "Update Segment"}
             </Button>
-          </div>
-        </div>
+          ) : null}
+        </ModalFooter>
       </Modal>
-    </div>
+    </PlayerManagementShell>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block space-y-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+      <span>{label}</span>
+      {children}
+    </label>
   );
 }
 
 export default withAuth(PlayerSegmentationPage);
-
