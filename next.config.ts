@@ -96,7 +96,7 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/Tickets/BetSearch",
-        destination: "/tickets/quick_bet",
+        destination: "/tickets/bet-search",
         permanent: false,
       },
       {
@@ -711,12 +711,12 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/ContentManagement/BookOdds",
-        destination: "/risk-management/manual-odds-adjustment",
+        destination: "/content-management/book-odds",
         permanent: false,
       },
       {
         source: "/ContentManagement/Events",
-        destination: "/risk-management/event-odds-margins",
+        destination: "/content-management/events",
         permanent: false,
       },
     ];
