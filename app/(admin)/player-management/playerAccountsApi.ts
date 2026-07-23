@@ -55,6 +55,23 @@ export type PlayerSearchFilters = {
   searchKey: string;
 };
 
+export type PlayerLiabilityReport = {
+  balances: {
+    sportRealBalance: number;
+    casinoRealBalance: number;
+    virtualRealBalance: number;
+    sportBonusBalance: number;
+    casinoBonusBalance: number;
+    virtualBonusBalance: number;
+    totalPlayerBalances: number;
+  };
+  fundsInTransit: {
+    pendingWithdrawals: number;
+    pendingDeposits: number;
+    total: number;
+  };
+};
+
 function responseFailed(value: unknown) {
   const body = asRecord(value);
   return body.success === false || body.status === false;
@@ -320,6 +337,43 @@ export async function deactivateActiveBonus(bonus: ActiveBonusRow, playerId: str
   }
 
   return response.data;
+}
+
+export async function fetchPlayerLiabilityReport() {
+  const response = await POSTREQUEST<unknown>("/api/admin/player-management/liability-report", {});
+  if (!response.ok || responseFailed(response.data)) {
+    throw new Error(
+      response.error ?? responseMessage(response.data, "Unable to fetch player liability report")
+    );
+  }
+
+  const body = asRecord(response.data);
+  const balances = asRecord(body.player_balances);
+  const funds = asRecord(body.funds_in_transit);
+  const sportRealBalance = toNumber(balances.sport_balances);
+
+  return {
+    balances: {
+      sportRealBalance,
+      casinoRealBalance: toNumber(balances.casino_balance),
+      virtualRealBalance: toNumber(balances.virtual_balance),
+      sportBonusBalance: toNumber(balances.sport_bonus_balance),
+      casinoBonusBalance: toNumber(balances.casino_bonus_balance),
+      virtualBonusBalance: toNumber(balances.virtual_bonus_balance),
+      totalPlayerBalances:
+        sportRealBalance +
+        toNumber(balances.casino_balance) +
+        toNumber(balances.virtual_balance) +
+        toNumber(balances.sport_bonus_balance) +
+        toNumber(balances.casino_bonus_balance) +
+        toNumber(balances.virtual_bonus_balance),
+    },
+    fundsInTransit: {
+      pendingWithdrawals: toNumber(funds.total_withdrawal),
+      pendingDeposits: toNumber(funds.total_deposit),
+      total: toNumber(funds.total),
+    },
+  } satisfies PlayerLiabilityReport;
 }
 
 export function playerProfitLoss(wallet: Record<string, unknown>) {
