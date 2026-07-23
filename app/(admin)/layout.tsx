@@ -4,6 +4,7 @@ import { SidebarProvider, useSidebar } from "@/context/SidebarContext";
 import AppHeader from "@/app/layout/AppHeader";
 import AppSidebar from "@/app/layout/AppSidebar";
 import Backdrop from "@/app/layout/Backdrop";
+import RoutePermissionGate from "@/app/layout/RoutePermissionGate";
 import React from "react";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { SearchProvider } from "@/context/SearchContext";
@@ -71,7 +72,7 @@ function MainContent({ children }: { children: React.ReactNode }) {
       {/* Scrollable Content Area */}
       <div className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-900 custom-scrollbar">
         <div className="min-h-full p-4 md:p-6">
-          {children}
+          <RoutePermissionGate>{children}</RoutePermissionGate>
         </div>
       </div>
     </div>
