@@ -1,114 +1,214 @@
 "use client";
 
-import React, { useState } from "react";
-import type { SingleValue } from "react-select";
+import Link from "next/link";
+import { useState } from "react";
+
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
-import { DataTable } from "@/components/tables/DataTable";
-import type { Range } from "react-date-range";
-import { defaultDateRange } from "@/components/common/DateRangeFilter";
-import { networkSalesColumns } from "../network_sales/columns";
-import { NetworkSalesTypes } from "./columns";
-import { networkSalesData } from "../network_sales/data";
+import Button from "@/components/ui/button/Button";
 import { withAuth } from "@/utils/withAuth";
-import { TableFilterToolbar } from "@/components/common/TableFilterToolbar";
-import { Infotext } from "@/components/common/Info";
 
-// ----------------------
-// Select Options
-// ----------------------
-type FilterOption = {
-  value: string;
-  label: string;
-};
+import {
+  defaultNetworkSalesFilter,
+  fetchNetworkSales,
+  marginPercent,
+  money,
+  periodOptions,
+  rangeForPeriod,
+  type NetworkSalesRow,
+  type NetworkSalesTotals,
+} from "../liveReportApi";
 
-const productTypeOptions: FilterOption[] = [
-  { value: "sport", label: "Sport" },
-  { value: "casino", label: "Casino" },
-  { value: "games", label: "Games" },
-  { value: "virtual sport", label: "Virtual Sport" },
-];
-
-// ----------------------
-// Component
-// ----------------------
-function NetworkSales() {
-  const [selectedFilter, setSelectedFilter] = useState<FilterOption | null>(null);
-  const [dateRange, setDateRange] = useState<Range>(defaultDateRange);
-
-  const [filteredData, setFilteredData] = useState<NetworkSalesTypes[]>(
-    networkSalesData
-  );
-
-  // ----------------------
-  // Apply filters
-  // ----------------------
-  const handleSearch = () => {
-    const filtered = networkSalesData.filter((row) => {
-      // Product Type filter
-      const matchesProductType = selectedFilter
-        ? selectedFilter.value.toLowerCase() === row.productType.toLowerCase()
-        : true;
-
-
-      // Date range filter
-      const matchesDate =
-        dateRange && dateRange.startDate && dateRange.endDate
-          ? (() => {
-            const rowDate = new Date(row.date);
-            const start = new Date(dateRange.startDate);
-            const end = new Date(dateRange.endDate);
-
-            rowDate.setHours(0, 0, 0, 0);
-            start.setHours(0, 0, 0, 0);
-            end.setHours(23, 59, 59, 999);
-
-            return rowDate >= start && rowDate <= end;
-          })()
-          : true;
-
-      return matchesProductType && matchesDate;
-    });
-
-    setFilteredData(filtered);
+function emptyTotals(): NetworkSalesTotals {
+  return {
+    totalTickets: 0,
+    totalStake: 0,
+    totalWinnings: 0,
   };
+}
 
-  // ----------------------
-  // Clear filters
-  // ----------------------
-  const handleClear = () => {
-    setDateRange(defaultDateRange);
-    setSelectedFilter(null);
-    setFilteredData(networkSalesData);
-  };
+function calcGgr(stake: number, winnings: number) {
+  return stake - winnings;
+}
+
+function NetworkSalesPage() {
+  const [filters, setFilters] = useState(defaultNetworkSalesFilter);
+  const [rows, setRows] = useState<NetworkSalesRow[]>([]);
+  const [totals, setTotals] = useState<NetworkSalesTotals>(emptyTotals);
+  const [paging, setPaging] = useState(true);
+  const [loading, setLoading] = useState(false);
+
+  async function loadReport() {
+    setLoading(true);
+    try {
+      const result = await fetchNetworkSales(filters);
+      setRows(result.rows);
+      setTotals(result.totals);
+    } catch (error) {
+      setRows([]);
+      setTotals(emptyTotals());
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function resetFilter() {
+    setFilters(defaultNetworkSalesFilter());
+    setRows([]);
+    setTotals(emptyTotals());
+    setPaging(true);
+  }
 
   return (
-    <section className="space-y-6 p-4">
-      {/* Breadcrumb */}
-      <PageBreadcrumb pageTitle="Network Sales" />
-      <Infotext text="Use the filters below to narrow down the results." />
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Network Sales Report" />
 
-      <TableFilterToolbar<FilterOption>
-        dateRange={dateRange}
-        onDateRangeChange={setDateRange}
-        actions={{
-          onSearch: handleSearch,
-          onClear: handleClear,
-        }}
-        selectProps={{
-          containerClassName: "max-w-[22rem]",
-          options: productTypeOptions,
-          placeholder: "Filter by Product Type",
-          value: selectedFilter,
-          onChange: (selected: SingleValue<FilterOption>) =>
-            setSelectedFilter(selected ?? null),
-          isClearable: true,
-        }}
-      />
+      <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-950">
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void loadReport();
+          }}
+        >
+          <div className="grid gap-3 md:grid-cols-4">
+            <select
+              value={filters.period}
+              onChange={(event) => {
+                const period = event.target.value as typeof filters.period;
+                setFilters((current) => ({
+                  ...current,
+                  period,
+                  ...rangeForPeriod(period, "legacy"),
+                }));
+              }}
+              className={inputClassName}
+            >
+              {periodOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
 
-      {/* Table */}
-      <DataTable columns={networkSalesColumns} data={filteredData} />
-    </section>
+            <input
+              value={filters.from}
+              onChange={(event) => setFilters((current) => ({ ...current, from: event.target.value, period: "date_range" }))}
+              className={inputClassName}
+            />
+
+            <input
+              value={filters.to}
+              onChange={(event) => setFilters((current) => ({ ...current, to: event.target.value, period: "date_range" }))}
+              className={inputClassName}
+            />
+
+            <select
+              value={filters.product}
+              onChange={(event) => setFilters((current) => ({ ...current, product: event.target.value }))}
+              className={inputClassName}
+            >
+              <option value="">Product Type</option>
+              <option value="sports">Sports</option>
+              <option value="casino">Casino</option>
+              <option value="games">Games</option>
+              <option value="virtual">Virtual Sport</option>
+            </select>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <label className="inline-flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+              <input type="checkbox" checked={paging} onChange={(event) => setPaging(event.target.checked)} />
+              Enable Paging
+            </label>
+
+            <div className="flex gap-2">
+              <Button type="submit" disabled={loading}>
+                {loading ? "Searching..." : "Search"}
+              </Button>
+              <Button type="button" variant="outline" onClick={resetFilter}>
+                Clear all filters
+              </Button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
+        <div className="border-b border-gray-200 px-5 py-4 dark:border-gray-800">
+          <h2 className="text-base font-semibold text-gray-900 dark:text-white">Results</h2>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
+            <thead className="bg-gray-50 dark:bg-gray-900">
+              <tr>
+                {["Name", "# of Bets", "Turnover", "Winnings", "GGR", "Margin (%)", "NGR"].map((header) => (
+                  <th
+                    key={header}
+                    className="whitespace-nowrap px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300"
+                  >
+                    {header}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 dark:divide-gray-900">
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                    Loading report...
+                  </td>
+                </tr>
+              ) : rows.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                    No record found
+                  </td>
+                </tr>
+              ) : (
+                rows.map((row) => {
+                  const ggr = calcGgr(row.totalStake, row.totalWinnings);
+                  return (
+                    <tr key={row.id}>
+                      <td className="whitespace-nowrap px-4 py-3 text-brand-600 dark:text-brand-300">
+                        <Link href={`/network/agent/${row.userId}`}>{row.username}</Link>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3">{row.noOfBets}</td>
+                      <td className="whitespace-nowrap px-4 py-3">{money(row.totalStake)}</td>
+                      <td className="whitespace-nowrap px-4 py-3">{money(row.totalWinnings)}</td>
+                      <td className={`whitespace-nowrap px-4 py-3 ${ggr < 0 ? "text-red-500" : ""}`}>{money(ggr)}</td>
+                      <td className={`whitespace-nowrap px-4 py-3 ${ggr < 0 ? "text-red-500" : ""}`}>
+                        {marginPercent(ggr, row.totalStake)}
+                      </td>
+                      <td className={`whitespace-nowrap px-4 py-3 ${ggr < 0 ? "text-red-500" : ""}`}>{money(ggr)}</td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+            <tfoot className="border-t border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-900">
+              <tr>
+                <th className="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200">Total</th>
+                <th className="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200">{totals.totalTickets.toLocaleString()}</th>
+                <th className="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200">{money(totals.totalStake)}</th>
+                <th className="px-4 py-3 text-left font-semibold text-gray-700 dark:text-gray-200">{money(totals.totalWinnings)}</th>
+                <th className={`px-4 py-3 text-left font-semibold ${calcGgr(totals.totalStake, totals.totalWinnings) < 0 ? "text-red-500" : "text-gray-700 dark:text-gray-200"}`}>
+                  {money(calcGgr(totals.totalStake, totals.totalWinnings))}
+                </th>
+                <th className={`px-4 py-3 text-left font-semibold ${calcGgr(totals.totalStake, totals.totalWinnings) < 0 ? "text-red-500" : "text-gray-700 dark:text-gray-200"}`}>
+                  {marginPercent(calcGgr(totals.totalStake, totals.totalWinnings), totals.totalStake)}
+                </th>
+                <th className="px-4 py-3" />
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+    </div>
   );
 }
 
-export default withAuth(NetworkSales);
+const inputClassName =
+  "h-10 rounded-md border border-gray-300 px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
+
+export default withAuth(NetworkSalesPage);

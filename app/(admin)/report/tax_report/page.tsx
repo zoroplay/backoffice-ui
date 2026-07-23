@@ -1,114 +1,303 @@
-// page.tsx
 "use client";
 
-import React, { useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
+
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
-import { DataTable } from "@/components/tables/DataTable";
-import type { Range } from "react-date-range";
-import type { TaxDetail } from "./data";
-import { defaultDateRange } from "@/components/common/DateRangeFilter";
-import { summaryColumns, detailColumns } from "./columns";
-import { taxSummary, taxDetails } from "./data";
+import Button from "@/components/ui/button/Button";
 import { withAuth } from "@/utils/withAuth";
-import { TableFilterToolbar } from "@/components/common/TableFilterToolbar";
-import type { SingleValue } from "react-select";
-import { Infotext } from "@/components/common/Info";
 
+import {
+  defaultTaxFilter,
+  displayDate,
+  emptyPagination,
+  fetchTaxReport,
+  money,
+  periodOptions,
+  rangeForPeriod,
+  type Pagination,
+  type TaxRow,
+  type TaxSummary,
+} from "../liveReportApi";
 
-
-// ----------------------
-// Client Type Options
-// ----------------------
-const clientTypeOptions = [
-  {
-    label: "Client Type",
-    options: [
-      { value: "website", label: "Website" },
-      { value: "mobile", label: "Mobile" },
-      { value: "cashier", label: "Cashier" },
-    ],
-  },
-];
-
-type ClientTypeOption = { value: string; label: string };
-
-function TaxReport() {
-  const [clientType, setClientType] = useState<
-    ClientTypeOption | null
-  >(null);
-  const [dateRange, setDateRange] = useState<Range>(defaultDateRange);
-  const [filteredData, setFilteredData] = useState<TaxDetail[]>(taxDetails);
-
-  const applyFilters = () => {
-    const filtered = taxDetails.filter((row: TaxDetail) => {
-      let match = true;
-
-      if (clientType) {
-        match = match && row.type.toLowerCase() === clientType.value.toLowerCase();
-      }
-
-      if (dateRange.startDate && dateRange.endDate) {
-        const rowDate = new Date(row.date);
-        const start = new Date(dateRange.startDate);
-        const end = new Date(dateRange.endDate);
-
-        rowDate.setHours(0, 0, 0, 0);
-        start.setHours(0, 0, 0, 0);
-        end.setHours(23, 59, 59, 999);
-
-        match = match && rowDate >= start && rowDate <= end;
-      }
-
-      return match;
-    });
-
-    setFilteredData(filtered);
+function emptySummary(): TaxSummary {
+  return {
+    totalStake: 0,
+    stakeAfterTax: 0,
+    taxOnStake: 0,
+    taxOnWinnings: 0,
   };
+}
 
-  const clearFilters = () => {
-    setClientType(null);
-    setDateRange(defaultDateRange);
-    setFilteredData(taxDetails);
-  };
+function TaxReportPage() {
+  const [filters, setFilters] = useState(defaultTaxFilter);
+  const [summary, setSummary] = useState<TaxSummary>(emptySummary);
+  const [rows, setRows] = useState<TaxRow[]>([]);
+  const [pagination, setPagination] = useState<Pagination>({ ...emptyPagination, per_page: 100 });
+  const [paging, setPaging] = useState(true);
+  const [loading, setLoading] = useState(false);
+
+  async function loadReport(page: number) {
+    setLoading(true);
+    try {
+      const result = await fetchTaxReport(page, filters);
+      setSummary(result.summary);
+      setRows(result.rows);
+      setPagination(result.pagination);
+    } catch (error) {
+      setSummary(emptySummary());
+      setRows([]);
+      setPagination({ ...emptyPagination, per_page: 100, current_page: page });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function resetFilter() {
+    setFilters(defaultTaxFilter());
+    setSummary(emptySummary());
+    setRows([]);
+    setPagination({ ...emptyPagination, per_page: 100 });
+    setPaging(true);
+  }
+
+  const hasSummary =
+    summary.totalStake !== 0 ||
+    summary.stakeAfterTax !== 0 ||
+    summary.taxOnStake !== 0 ||
+    summary.taxOnWinnings !== 0;
 
   return (
-    <section className="space-y-6 p-4">
-      {/* Breadcrumb */}
+    <div className="space-y-6 p-4">
       <PageBreadcrumb pageTitle="Tax Report" />
-      <Infotext text="Use the filters below to narrow down the results." />
 
-      <TableFilterToolbar<ClientTypeOption>
-        dateRange={dateRange}
-        onDateRangeChange={setDateRange}
-        actions={{
-          onSearch: applyFilters,
-          onClear: clearFilters,
-        }}
-        selectProps={{
-          containerClassName: "max-w-[22rem]",
-          options: clientTypeOptions,
-          placeholder: "Filter by Client Type",
-          value: clientType,
-          onChange: (selected: SingleValue<ClientTypeOption>) =>
-            setClientType(selected ?? null),
-          isClearable: true,
-        }}
-      />
+      <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-950">
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void loadReport(1);
+          }}
+        >
+          <div className="grid gap-3 md:grid-cols-4">
+            <select
+              value={filters.period}
+              onChange={(event) => {
+                const period = event.target.value as typeof filters.period;
+                setFilters((current) => ({
+                  ...current,
+                  period,
+                  ...rangeForPeriod(period, "api"),
+                }));
+              }}
+              className={inputClassName}
+            >
+              {periodOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
 
+            <input
+              value={filters.from}
+              onChange={(event) => setFilters((current) => ({ ...current, from: event.target.value, period: "date_range" }))}
+              className={inputClassName}
+            />
 
-      {/* Summary Table */}
-      <div>
-        <h2 className="text-lg dark:text-gray-50 font-semibold mb-2">Summary</h2>
-        <DataTable columns={summaryColumns} data={taxSummary} />
+            <input
+              value={filters.to}
+              onChange={(event) => setFilters((current) => ({ ...current, to: event.target.value, period: "date_range" }))}
+              className={inputClassName}
+            />
+
+            <select
+              value={filters.client_type}
+              onChange={(event) => setFilters((current) => ({ ...current, client_type: event.target.value }))}
+              className={inputClassName}
+            >
+              <option value="">Client Type</option>
+              <option value="website">Website</option>
+              <option value="mobile">Mobile</option>
+              <option value="cashier">Cashier</option>
+            </select>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <label className="inline-flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+              <input type="checkbox" checked={paging} onChange={(event) => setPaging(event.target.checked)} />
+              Enable Paging
+            </label>
+
+            <div className="flex gap-2">
+              <Button type="submit" disabled={loading}>
+                {loading ? "Searching..." : "Search"}
+              </Button>
+              <Button type="button" variant="outline" onClick={resetFilter}>
+                Clear all filters
+              </Button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <ReportTableCard title="Summary">
+        <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
+          <thead className="bg-gray-50 dark:bg-gray-900">
+            <tr>
+              {[
+                "Period",
+                "Return Before Tax",
+                "Return After Tax",
+                "Tax On Stake",
+                "Tax On Winnings",
+              ].map((header) => (
+                <th
+                  key={header}
+                  className="whitespace-nowrap px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300"
+                >
+                  {header}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-100 dark:divide-gray-900">
+            {loading ? (
+              <tr>
+                <td colSpan={5} className="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                  Loading report...
+                </td>
+              </tr>
+            ) : !hasSummary && rows.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                  No record found
+                </td>
+              </tr>
+            ) : (
+              <tr>
+                <td className="whitespace-nowrap px-4 py-3">{filters.from} - {filters.to}</td>
+                <td className="whitespace-nowrap px-4 py-3">{money(summary.totalStake)}</td>
+                <td className="whitespace-nowrap px-4 py-3">{money(summary.stakeAfterTax)}</td>
+                <td className="whitespace-nowrap px-4 py-3">{money(summary.taxOnStake)}</td>
+                <td className="whitespace-nowrap px-4 py-3">{money(summary.taxOnWinnings)}</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </ReportTableCard>
+
+      <ReportTableCard title="Results">
+        <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
+          <thead className="bg-gray-50 dark:bg-gray-900">
+            <tr>
+              {[
+                "Customer",
+                "Betslip ID",
+                "Punter Amt",
+                "Stake Amt",
+                "Excise Amt",
+                "Odds",
+                "Type",
+                "Date",
+                "Pot. Winnings",
+                "WTH Tax",
+              ].map((header) => (
+                <th
+                  key={header}
+                  className="whitespace-nowrap px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300"
+                >
+                  {header}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-100 dark:divide-gray-900">
+            {loading ? (
+              <tr>
+                <td colSpan={10} className="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                  Loading report...
+                </td>
+              </tr>
+            ) : rows.length === 0 ? (
+              <tr>
+                <td colSpan={10} className="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                  No record found
+                </td>
+              </tr>
+            ) : (
+              rows.map((row) => (
+                <tr key={row.id}>
+                  <td className="whitespace-nowrap px-4 py-3">{row.username}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{row.betslipId}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{money(row.stake)}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{money(row.stakeAfterTax)}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{money(row.taxOnStake)}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{row.totalOdd}</td>
+                  <td className="whitespace-nowrap px-4 py-3">Normal</td>
+                  <td className="whitespace-nowrap px-4 py-3">{displayDate(row.created, true)}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{money(row.possibleWin)}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{money(row.taxOnWinning)}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+
+        {paging && rows.length > 0 ? (
+          <PaginationControls pagination={pagination} loading={loading} onPage={(page) => void loadReport(page)} />
+        ) : null}
+      </ReportTableCard>
+    </div>
+  );
+}
+
+function ReportTableCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
+      <div className="border-b border-gray-200 px-5 py-4 dark:border-gray-800">
+        <h2 className="text-base font-semibold text-gray-900 dark:text-white">{title}</h2>
       </div>
-
-      {/* Detailed Table */}
-      <div>
-        <h2 className="text-lg font-semibold dark:text-gray-50 mb-2">Results</h2>
-        <DataTable columns={detailColumns} data={filteredData} />
-      </div>
+      <div className="overflow-x-auto">{children}</div>
     </section>
   );
 }
 
-export default withAuth(TaxReport);
+function PaginationControls({
+  pagination,
+  loading,
+  onPage,
+}: {
+  pagination: Pagination;
+  loading: boolean;
+  onPage: (page: number) => void;
+}) {
+  return (
+    <div className="flex items-center justify-end gap-3 border-t border-gray-200 px-4 py-3 dark:border-gray-800">
+      <button
+        type="button"
+        disabled={pagination.current_page <= 1 || loading}
+        onClick={() => onPage(pagination.current_page - 1)}
+        className="rounded-md border border-gray-300 px-3 py-1.5 text-sm disabled:opacity-40 dark:border-gray-700"
+      >
+        Prev
+      </button>
+      <span className="text-sm text-gray-600 dark:text-gray-300">
+        Page {pagination.current_page} of {pagination.last_page}
+      </span>
+      <button
+        type="button"
+        disabled={pagination.current_page >= pagination.last_page || loading}
+        onClick={() => onPage(pagination.current_page + 1)}
+        className="rounded-md border border-gray-300 px-3 py-1.5 text-sm disabled:opacity-40 dark:border-gray-700"
+      >
+        Next
+      </button>
+    </div>
+  );
+}
+
+const inputClassName =
+  "h-10 rounded-md border border-gray-300 px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
+
+export default withAuth(TaxReportPage);

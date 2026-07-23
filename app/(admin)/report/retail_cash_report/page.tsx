@@ -1,63 +1,159 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
+
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
-import { DataTable } from "@/components/tables/DataTable";
-import type { Range } from "react-date-range";
-import { defaultDateRange } from "@/components/common/DateRangeFilter";
-import { columns } from "./columns";
-import { retailCashData, RetailCashRecord } from "./data";
+import Button from "@/components/ui/button/Button";
 import { withAuth } from "@/utils/withAuth";
-import { TableFilterToolbar } from "@/components/common/TableFilterToolbar";
-import { Infotext } from "@/components/common/Info";
 
+import {
+  defaultRetailCashFilter,
+  fetchRetailCashReport,
+  periodOptions,
+  rangeForPeriod,
+  type RetailCashRow,
+} from "../liveReportApi";
 
-function RetailCashReport() {
-  const [dateRange, setDateRange] = useState<Range>(defaultDateRange);
-  const [filteredData, setFilteredData] = useState<RetailCashRecord[]>(retailCashData);
+function RetailCashReportPage() {
+  const [filters, setFilters] = useState(defaultRetailCashFilter);
+  const [rows, setRows] = useState<RetailCashRow[]>([]);
+  const [paging, setPaging] = useState(true);
+  const [loading, setLoading] = useState(false);
 
-  // ----------------------
-  // Clear filters
-  // ----------------------
-  const handleClear = () => {
-    setDateRange(defaultDateRange);
-    setFilteredData(retailCashData);
-  };
+  async function loadReport() {
+    setLoading(true);
+    try {
+      setRows(await fetchRetailCashReport());
+    } catch (error) {
+      setRows([]);
+    } finally {
+      setLoading(false);
+    }
+  }
 
-  // ----------------------
-  // Apply filters
-  // ----------------------
-  const handleSearch = () => {
-    const start = dateRange.startDate ?? new Date("1900-01-01");
-    const end = dateRange.endDate ?? new Date("2100-12-31");
-
-    const filterFn = (item: { date: string }) => {
-      const itemDate = new Date(item.date);
-      return itemDate >= start && itemDate <= end;
-    };
-
-    setFilteredData(retailCashData.filter(filterFn));
-  };
+  function resetFilter() {
+    setFilters(defaultRetailCashFilter());
+    setRows([]);
+    setPaging(true);
+  }
 
   return (
     <div className="space-y-6 p-4">
-      {/* Breadcrumb */}
       <PageBreadcrumb pageTitle="Retail Cash Report" />
-      <Infotext text="Use the filters below to narrow down the results." />
 
-      <TableFilterToolbar
-        dateRange={dateRange}
-        onDateRangeChange={setDateRange}
-        actions={{
-          onSearch: handleSearch,
-          onClear: handleClear,
-        }}
-      />
+      <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-950">
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void loadReport();
+          }}
+        >
+          <div className="grid gap-3 md:grid-cols-3">
+            <select
+              value={filters.period}
+              onChange={(event) => {
+                const period = event.target.value as typeof filters.period;
+                setFilters((current) => ({
+                  ...current,
+                  period,
+                  ...rangeForPeriod(period, "legacy"),
+                }));
+              }}
+              className={inputClassName}
+            >
+              {periodOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
 
-      {/* Table */}
-      <DataTable columns={columns} data={filteredData} />
+            <input
+              value={filters.from}
+              onChange={(event) => setFilters((current) => ({ ...current, from: event.target.value, period: "date_range" }))}
+              className={inputClassName}
+            />
+
+            <input
+              value={filters.to}
+              onChange={(event) => setFilters((current) => ({ ...current, to: event.target.value, period: "date_range" }))}
+              className={inputClassName}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <label className="inline-flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+              <input type="checkbox" checked={paging} onChange={(event) => setPaging(event.target.checked)} />
+              Enable Paging
+            </label>
+
+            <div className="flex gap-2">
+              <Button type="submit" disabled={loading}>
+                {loading ? "Searching..." : "Search"}
+              </Button>
+              <Button type="button" variant="outline" onClick={resetFilter}>
+                Clear all filters
+              </Button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
+        <div className="border-b border-gray-200 px-5 py-4 dark:border-gray-800">
+          <h2 className="text-base font-semibold text-gray-900 dark:text-white">Results</h2>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
+            <thead className="bg-gray-50 dark:bg-gray-900">
+              <tr>
+                {["Username", "# of Deposits", "Deposit Amount", "# of Withdrawals", "Withdrawal Amount"].map(
+                  (header) => (
+                    <th
+                      key={header}
+                      className="whitespace-nowrap px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300"
+                    >
+                      {header}
+                    </th>
+                  )
+                )}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 dark:divide-gray-900">
+              {loading ? (
+                <tr>
+                  <td colSpan={5} className="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                    Loading report...
+                  </td>
+                </tr>
+              ) : rows.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                    No record found
+                  </td>
+                </tr>
+              ) : (
+                rows.map((row) => (
+                  <tr key={row.id}>
+                    <td className="whitespace-nowrap px-4 py-3">{row.username}</td>
+                    <td className="whitespace-nowrap px-4 py-3">{row.numberOfDeposits}</td>
+                    <td className="whitespace-nowrap px-4 py-3">{row.totalDeposits}</td>
+                    <td className="whitespace-nowrap px-4 py-3">{row.numberOfWithdrawals}</td>
+                    <td className="whitespace-nowrap px-4 py-3">{row.totalWithdrawals}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }
 
-export default withAuth(RetailCashReport);
+const inputClassName =
+  "h-10 rounded-md border border-gray-300 px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
+
+export default withAuth(RetailCashReportPage);

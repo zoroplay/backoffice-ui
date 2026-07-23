@@ -1,191 +1,333 @@
 "use client";
 
-import React, { useState } from "react";
-import type { GroupBase } from "react-select";
-import makeAnimated from "react-select/animated";
-import type { Range } from "react-date-range";
-import type { MultiValue } from "react-select";
-import PageBreadcrumb from "@/components/common/PageBreadCrumb";
-import { DataTable } from "@/components/tables/DataTable";
-import { defaultDateRange } from "@/components/common/DateRangeFilter";
-import { summaryColumns, groupColumns } from "./columns";
-import {
-  netCashSummaryData,
-  netCashGroupData,
-  NetCashSummary,
-  NetCashGroup,
-} from "./data";
-import { withAuth } from "@/utils/withAuth";
-import { TableFilterToolbar } from "@/components/common/TableFilterToolbar";
-import { Infotext } from "@/components/common/Info";
+import type { ReactNode } from "react";
+import { useState } from "react";
 
-// ----------------------
-// Filter Options
-// ----------------------
-const filterOptions = [
-  {
-    label: "Payment",
-    options: [
-      { value: "paystack", label: "Paystack" },
-      { value: "internal transfer", label: "Internal Transfer" },
-      { value: "bank transfer", label: "Bank Transfer" },
-    ],
-  },
-  {
-    label: "Client Type",
-    options: [
-      { value: "website", label: "Website" },
-      { value: "mobile", label: "Mobile" },
-      { value: "cashier", label: "Cashier" },
-    ],
-  },
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
+import Button from "@/components/ui/button/Button";
+import { withAuth } from "@/utils/withAuth";
+
+import {
+  defaultNetCashFilter,
+  emptyPagination,
+  fetchNetCashReport,
+  marginPercent,
+  money,
+  periodOptions,
+  rangeForPeriod,
+  type NetCashOverview,
+  type NetCashRow,
+  type Pagination,
+} from "../liveReportApi";
+
+const groupOptions = [
+  { value: "shop", label: "Shop" },
+  { value: "day", label: "Day" },
+  { value: "month", label: "Month" },
+  { value: "payment_method", label: "Payment Method" },
+  { value: "state", label: "State" },
+  { value: "client_type", label: "Client Type" },
 ];
 
-const animatedComponents = makeAnimated();
-
-const filterOptionGroupMap = filterOptions.reduce<Map<string, string>>(
-  (map, group) => {
-    group.options.forEach((option) => {
-      map.set(option.value, group.label);
-    });
-    return map;
-  },
-  new Map()
-);
-
-type FilterSelection = { value: string; label: string };
-
-function NetCashReport() {
-  const [dateRange, setDateRange] = useState<Range>(defaultDateRange);
-  const [selectedFilters, setSelectedFilters] = useState<FilterSelection[]>([]);
-
-  const handleFilterChange = (value: MultiValue<FilterSelection>) => {
-    const latestSelections = new Map<string, FilterSelection>();
-
-    value.forEach((option) => {
-      const groupKey = filterOptionGroupMap.get(option.value) ?? option.value;
-      latestSelections.set(groupKey, option);
-    });
-
-    const uniqueSelections: FilterSelection[] = [];
-    const seenGroups = new Set<string>();
-
-    value.forEach((option) => {
-      const groupKey = filterOptionGroupMap.get(option.value) ?? option.value;
-      if (seenGroups.has(groupKey)) {
-        return;
-      }
-
-      const latestOption = latestSelections.get(groupKey);
-      if (latestOption?.value === option.value) {
-        uniqueSelections.push(option);
-        seenGroups.add(groupKey);
-      }
-    });
-
-    setSelectedFilters(uniqueSelections);
+function emptyOverview(): NetCashOverview {
+  return {
+    no_of_deposits: 0,
+    total_deposit: 0,
+    avg_deposit: 0,
+    no_of_withdrawals: 0,
+    total_withdrawal: 0,
+    avg_withdrawal: 0,
+    net_cash: 0,
   };
+}
 
-  // state for filtered data
-  const [filteredSummary, setFilteredSummary] =
-    useState<NetCashSummary[]>(netCashSummaryData);
-  const [filteredGroups, setFilteredGroups] =
-    useState<NetCashGroup[]>(netCashGroupData);
+function NetCashReportPage() {
+  const [filters, setFilters] = useState(defaultNetCashFilter);
+  const [rows, setRows] = useState<NetCashRow[]>([]);
+  const [overview, setOverview] = useState<NetCashOverview>(emptyOverview);
+  const [pagination, setPagination] = useState<Pagination>(emptyPagination);
+  const [paging, setPaging] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [groupBy, setGroupBy] = useState(filters.group_by);
 
-  // ----------------------
-  // Clear filters
-  // ----------------------
-  const handleClear = () => {
-    setDateRange(defaultDateRange);
-    setSelectedFilters([]);
-    setFilteredSummary(netCashSummaryData);
-    setFilteredGroups(netCashGroupData);
-  };
+  async function loadReport(page: number) {
+    setLoading(true);
+    try {
+      const result = await fetchNetCashReport(page, filters);
+      setRows(result.rows);
+      setOverview(result.overview);
+      setPagination(result.pagination);
+      setGroupBy(filters.group_by);
+    } catch (error) {
+      setRows([]);
+      setOverview(emptyOverview());
+      setPagination({ ...emptyPagination, current_page: page });
+    } finally {
+      setLoading(false);
+    }
+  }
 
-  // ----------------------
-  // Apply filters
-  // ----------------------
-  const handleSearch = () => {
-    const start = dateRange.startDate ?? new Date("1900-01-01");
-    const end = dateRange.endDate ?? new Date("2100-12-31");
-
-    const selectedPayments = selectedFilters
-      .filter((f) =>
-        [
-          "paystack",
-          "internal transfer",
-          "bank transfer",
-        ].includes(f.value)
-      )
-      .map((f) => f.value.toLowerCase());
-
-    const selectedClients = selectedFilters
-      .filter((f) => ["website", "mobile", "cashier"].includes(f.value))
-      .map((f) => f.value.toLowerCase());
-
-    const filterFn = (item: {
-      date: string;
-      paymentMethod?: string;
-      clientType?: string;
-    }) => {
-      const itemDate = new Date(item.date);
-      const matchesDate = itemDate >= start && itemDate <= end;
-
-      const matchesPayment =
-        selectedPayments.length === 0 ||
-        (item.paymentMethod &&
-          selectedPayments.includes(item.paymentMethod.toLowerCase()));
-
-      const matchesClient =
-        selectedClients.length === 0 ||
-        (item.clientType &&
-          selectedClients.includes(item.clientType.toLowerCase()));
-
-      return matchesDate && matchesPayment && matchesClient;
-    };
-
-    setFilteredSummary(netCashSummaryData.filter(filterFn));
-    setFilteredGroups(netCashGroupData.filter(filterFn));
-  };
+  function resetFilter() {
+    const next = defaultNetCashFilter();
+    setFilters(next);
+    setRows([]);
+    setOverview(emptyOverview());
+    setPagination(emptyPagination);
+    setGroupBy(next.group_by);
+    setPaging(true);
+  }
 
   return (
-    <section className="space-y-6 p-4">
-      {/* Breadcrumb */}
+    <div className="space-y-6 p-4">
       <PageBreadcrumb pageTitle="Net Cash Report" />
-      <Infotext text="Use the filters below to narrow down the results." />
 
-      {/* Filters */}
-      <TableFilterToolbar<FilterSelection, true, GroupBase<FilterSelection>>
-        dateRange={dateRange}
-        onDateRangeChange={setDateRange}
-        actions={{
-          onSearch: handleSearch,
-          onClear: handleClear,
-        }}
-        selectProps={{
-          containerClassName: "max-w-[22rem]",
-          options: filterOptions,
-          components: animatedComponents,
-          isMulti: true,
-          placeholder: "Filter by Payment or Client Type",
-          value: selectedFilters,
-          onChange: (val: MultiValue<FilterSelection>) => handleFilterChange(val),
-        }}
-      />
+      <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-950">
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void loadReport(1);
+          }}
+        >
+          <div className="grid gap-3 md:grid-cols-5">
+            <select
+              value={filters.period}
+              onChange={(event) => {
+                const period = event.target.value as typeof filters.period;
+                setFilters((current) => ({
+                  ...current,
+                  period,
+                  ...rangeForPeriod(period, "legacy"),
+                }));
+              }}
+              className={inputClassName}
+            >
+              {periodOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <input
+              value={filters.from}
+              onChange={(event) => setFilters((current) => ({ ...current, from: event.target.value, period: "date_range" }))}
+              className={inputClassName}
+            />
+            <input
+              value={filters.to}
+              onChange={(event) => setFilters((current) => ({ ...current, to: event.target.value, period: "date_range" }))}
+              className={inputClassName}
+            />
+            <select
+              value={filters.payment_method}
+              onChange={(event) => setFilters((current) => ({ ...current, payment_method: event.target.value }))}
+              className={inputClassName}
+            >
+              <option value="">Payment Method</option>
+              <option value="paystack">Paystack</option>
+              <option value="internal_transfr">Internal transfer</option>
+              <option value="bank_transfer">Bank transfer</option>
+            </select>
+            <select
+              value={filters.client_type}
+              onChange={(event) => setFilters((current) => ({ ...current, client_type: event.target.value }))}
+              className={inputClassName}
+            >
+              <option value="">Client Type</option>
+              <option value="website">Website</option>
+              <option value="mobile">Mobile</option>
+              <option value="cashier">Cashier</option>
+            </select>
+          </div>
 
-      {/* First Table */}
-      <div>
-        <h2 className="text-lg font-semibold mb-2">Total Net Cash</h2>
-        <DataTable columns={summaryColumns} data={filteredSummary} />
+          <div className="grid gap-3 md:grid-cols-[auto_minmax(0,1fr)] md:items-center">
+            <div className="flex flex-wrap gap-4">
+              {groupOptions.map((option) => (
+                <label key={option.value} className="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                  <input
+                    type="radio"
+                    checked={filters.group_by === option.value}
+                    onChange={() => setFilters((current) => ({ ...current, group_by: option.value }))}
+                  />
+                  {option.label}
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <label className="inline-flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+              <input type="checkbox" checked={paging} onChange={(event) => setPaging(event.target.checked)} />
+              Enable Paging
+            </label>
+
+            <div className="flex gap-2">
+              <Button type="submit" disabled={loading}>
+                {loading ? "Searching..." : "Search"}
+              </Button>
+              <Button type="button" variant="outline" onClick={resetFilter}>
+                Clear all filters
+              </Button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <ReportTableCard title="Total Net Cash">
+        <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
+          <thead className="bg-gray-50 dark:bg-gray-900">
+            <tr>
+              {[
+                "# of Deposits",
+                "Deposit Amount",
+                "Average Deposit Amount",
+                "# of Withdrawals",
+                "Withdrawal Amount",
+                "Average Withdrawal Amount",
+                "Net Cash",
+                "Net Cash to Deposit Ratio (%)",
+              ].map((header) => (
+                <th key={header} className="whitespace-nowrap px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">
+                  {header}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-100 dark:divide-gray-900">
+            {loading ? (
+              <tr>
+                <td colSpan={8} className="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                  Loading report...
+                </td>
+              </tr>
+            ) : overview.total_deposit === 0 && rows.length === 0 ? (
+              <tr>
+                <td colSpan={8} className="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                  No record found
+                </td>
+              </tr>
+            ) : (
+              <tr>
+                <td className="whitespace-nowrap px-4 py-3">{overview.no_of_deposits}</td>
+                <td className="whitespace-nowrap px-4 py-3">{money(overview.total_deposit)}</td>
+                <td className="whitespace-nowrap px-4 py-3">{money(overview.avg_deposit)}</td>
+                <td className="whitespace-nowrap px-4 py-3">{overview.no_of_withdrawals}</td>
+                <td className="whitespace-nowrap px-4 py-3">{money(overview.total_withdrawal)}</td>
+                <td className="whitespace-nowrap px-4 py-3">{money(overview.avg_withdrawal)}</td>
+                <td className="whitespace-nowrap px-4 py-3">{money(overview.net_cash)}</td>
+                <td className="whitespace-nowrap px-4 py-3">{marginPercent(overview.net_cash, overview.total_deposit)}</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </ReportTableCard>
+
+      <ReportTableCard title="Results">
+        <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
+          <thead className="bg-gray-50 dark:bg-gray-900">
+            <tr>
+              {[
+                "Group",
+                "# of Deposits",
+                "Deposit Amount",
+                "Average Deposit Amount",
+                "# of Withdrawals",
+                "Withdrawal Amount",
+                "Average Withdrawal Amount",
+                "Net Cash",
+                "Net Cash to Deposit Ratio (%)",
+              ].map((header) => (
+                <th key={header} className="whitespace-nowrap px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">
+                  {header}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-100 dark:divide-gray-900">
+            {loading ? (
+              <tr>
+                <td colSpan={9} className="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                  Loading report...
+                </td>
+              </tr>
+            ) : rows.length === 0 ? (
+              <tr>
+                <td colSpan={9} className="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                  No record found
+                </td>
+              </tr>
+            ) : (
+              rows.map((row) => (
+                <tr key={row.id}>
+                  <td className="whitespace-nowrap px-4 py-3">{groupBy === "month" ? row.label : row.label}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{row.no_of_deposits}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{money(row.total_deposit)}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{money(row.avg_deposit)}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{row.no_of_withdrawals}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{money(row.total_withdrawal)}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{money(row.avg_withdrawal)}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{money(row.net_cash)}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{marginPercent(row.net_cash, row.total_deposit)}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+
+        {paging && rows.length > 0 ? (
+          <PaginationControls pagination={pagination} loading={loading} onPage={(page) => void loadReport(page)} />
+        ) : null}
+      </ReportTableCard>
+    </div>
+  );
+}
+
+function ReportTableCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
+      <div className="border-b border-gray-200 px-5 py-4 dark:border-gray-800">
+        <h2 className="text-base font-semibold text-gray-900 dark:text-white">{title}</h2>
       </div>
-
-      {/* Second Table */}
-      <div>
-        <h2 className="text-lg font-semibold mb-2">Results</h2>
-        <DataTable columns={groupColumns} data={filteredGroups} />
-      </div>
+      <div className="overflow-x-auto">{children}</div>
     </section>
   );
 }
 
-export default withAuth(NetCashReport);
+function PaginationControls({
+  pagination,
+  loading,
+  onPage,
+}: {
+  pagination: Pagination;
+  loading: boolean;
+  onPage: (page: number) => void;
+}) {
+  return (
+    <div className="flex items-center justify-end gap-3 border-t border-gray-200 px-4 py-3 dark:border-gray-800">
+      <button
+        type="button"
+        disabled={pagination.current_page <= 1 || loading}
+        onClick={() => onPage(pagination.current_page - 1)}
+        className="rounded-md border border-gray-300 px-3 py-1.5 text-sm disabled:opacity-40 dark:border-gray-700"
+      >
+        Prev
+      </button>
+      <span className="text-sm text-gray-600 dark:text-gray-300">
+        Page {pagination.current_page} of {pagination.last_page}
+      </span>
+      <button
+        type="button"
+        disabled={pagination.current_page >= pagination.last_page || loading}
+        onClick={() => onPage(pagination.current_page + 1)}
+        className="rounded-md border border-gray-300 px-3 py-1.5 text-sm disabled:opacity-40 dark:border-gray-700"
+      >
+        Next
+      </button>
+    </div>
+  );
+}
+
+const inputClassName =
+  "h-10 rounded-md border border-gray-300 px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90";
+
+export default withAuth(NetCashReportPage);
