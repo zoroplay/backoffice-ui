@@ -6,7 +6,9 @@ import { toast } from "sonner";
 import { Ban, Check, ChevronDown, ChevronRight, Pencil, Trash2, X } from "lucide-react";
 
 import { TicketOpsShell, TicketSection } from "../components/TicketOpsShell";
+import EditTicketModal from "../components/EditTicketModal";
 import { GETREQUEST, POSTREQUEST } from "@/utils/base_request";
+import { useAuth } from "@/context/AuthContext";
 
 type UnsettledBet = {
   id: string;
@@ -123,6 +125,7 @@ function paginationFrom(value: unknown, page: number, count: number): Pagination
 }
 
 export default function UnsettledBetsPage() {
+  const { can, session } = useAuth();
   const [rows, setRows] = useState<UnsettledBet[]>([]);
   const [pagination, setPagination] = useState<Pagination>({
     total: 0,
@@ -134,6 +137,9 @@ export default function UnsettledBetsPage() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [editingTicket, setEditingTicket] = useState<UnsettledBet | null>(null);
+
+  const canAct = (permission: string) => !session?.permissions?.length || can(permission);
 
   async function loadData(page = 1) {
     setLoading(true);
@@ -265,24 +271,28 @@ export default function UnsettledBetsPage() {
                     <td className="whitespace-nowrap px-4 py-3 text-gray-700 dark:text-gray-300">{bet.channel}</td>
                     <td className="whitespace-nowrap px-4 py-3">
                       <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => toast.info("Edit ticket modal parity is pending")}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-info-500 text-white hover:bg-info-600"
-                          title="Edit ticket"
-                        >
-                          <Pencil size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={updatingId === bet.id}
-                          onClick={() => void deleteTicket(bet.id)}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
-                          title="Delete ticket"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                        {bet.status !== 2 ? (
+                        {canAct("Edit ticket") ? (
+                          <button
+                            type="button"
+                            onClick={() => setEditingTicket(bet)}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-info-500 text-white hover:bg-info-600"
+                            title="Edit ticket"
+                          >
+                            <Pencil size={15} />
+                          </button>
+                        ) : null}
+                        {canAct("Delete ticket") ? (
+                          <button
+                            type="button"
+                            disabled={updatingId === bet.id}
+                            onClick={() => void deleteTicket(bet.id)}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
+                            title="Delete ticket"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        ) : null}
+                        {canAct("Cancel Ticket") && bet.status !== 2 ? (
                           <button
                             type="button"
                             disabled={updatingId === bet.id}
@@ -293,7 +303,7 @@ export default function UnsettledBetsPage() {
                             <X size={15} />
                           </button>
                         ) : null}
-                        {bet.status !== 3 ? (
+                        {canAct("Void Ticket") && bet.status !== 3 ? (
                           <button
                             type="button"
                             disabled={updatingId === bet.id}
@@ -304,7 +314,7 @@ export default function UnsettledBetsPage() {
                             <Ban size={15} />
                           </button>
                         ) : null}
-                        {bet.status !== 1 ? (
+                        {canAct("Mark as won") && bet.status !== 1 ? (
                           <button
                             type="button"
                             disabled={updatingId === bet.id}
@@ -367,6 +377,13 @@ export default function UnsettledBetsPage() {
           </button>
         </div>
       </TicketSection>
+      <EditTicketModal
+        ticket={editingTicket}
+        onClose={() => setEditingTicket(null)}
+        onSaved={async () => {
+          await loadData(pagination.current_page || 1);
+        }}
+      />
     </TicketOpsShell>
   );
 }
