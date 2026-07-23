@@ -55,11 +55,18 @@ export function EventsTable({ events, onToggleHighlight, onToggleStatus }: Event
         meta: {
           cellClassName: "text-left whitespace-nowrap",
         },
-        cell: ({ row }) => (
-          <span className="text-sm text-gray-600 dark:text-gray-300">
-            {new Date(row.original.startTime).toLocaleString()}
-          </span>
-        ),
+        cell: ({ row }) => {
+          const date = new Date(row.original.startTime);
+          const label = Number.isNaN(date.getTime())
+            ? row.original.startTime
+            : date.toLocaleString();
+
+          return (
+            <span className="text-sm text-gray-600 dark:text-gray-300">
+              {label}
+            </span>
+          );
+        },
       },
       {
         accessorKey: "highlighted",
@@ -110,4 +117,3 @@ export function EventsTable({ events, onToggleHighlight, onToggleStatus }: Event
 }
 
 export default EventsTable;
-
