@@ -219,6 +219,7 @@ export const othersItems: NavItem[] = [
       { name: "Game Keys", path: "/configurations/game-keys", permission: "Configurations" },
       { name: "Tipster Settings", path: "/configurations/tipster-settings", permission: "Tipster Settings" },
       { name: "Exposure Monitor Settings", path: "/configurations/exposure-monitor-settings", permission: "Exposure Monitor Settings" },
+      { name: "Trust Threshold", path: "/configurations/trust-threshold", permission: "Configurations" },
     ],
   },
   {
