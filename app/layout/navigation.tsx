@@ -214,6 +214,9 @@ export const othersItems: NavItem[] = [
     subItems: [
       { name: "General", path: "/configurations/general", permission: "Configurations" },
       { name: "Commission Settings", path: "/configurations/commission-settings", permission: "Configurations" },
+      { name: "Commission Bonus Groups", path: "/configurations/commission-bonus-groups", permission: "Configurations" },
+      { name: "Payment Methods", path: "/configurations/payment-methods", permission: "Configurations" },
+      { name: "Game Keys", path: "/configurations/game-keys", permission: "Configurations" },
       { name: "Tipster Settings", path: "/configurations/tipster-settings", permission: "Tipster Settings" },
       { name: "Exposure Monitor Settings", path: "/configurations/exposure-monitor-settings", permission: "Exposure Monitor Settings" },
     ],
