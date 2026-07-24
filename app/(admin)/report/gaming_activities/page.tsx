@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Calendar, Search, X } from "lucide-react";
+import { Calendar, Download, Search, X } from "lucide-react";
 
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
-import { Infotext } from "@/components/common/Info";
 import { GETREQUEST } from "@/utils/base_request";
 import { withAuth } from "@/utils/withAuth";
 
@@ -288,8 +287,37 @@ function buildQuery(filters: FilterState) {
   return query.toString();
 }
 
-function groupedDescription(filters: FilterState) {
-  return `GET {bettingAPI}/{clientId}/admin/game-activity?${buildQuery(filters)}`;
+function escapeCsv(value: string | number) {
+  return `"${String(value).replace(/"/g, '""')}"`;
+}
+
+function exportRows(rows: GamingActivityRow[], activeGroupBy: GroupBy) {
+  if (!rows.length) {
+    toast.error("No record found");
+    return;
+  }
+
+  const header = ["Group", "# of Bets", "Turnover", "Winnings", "GGR", "Margin (%)"];
+  const body = rows.map((row) => [
+    groupLabel(row, activeGroupBy),
+    row.totalTickets,
+    money(row.turnover),
+    money(row.payout),
+    money(row.ggr),
+    calcMargin(row.turnover, row.payout),
+  ]);
+
+  const csv = [header, ...body]
+    .map((line) => line.map((value) => escapeCsv(value)).join(","))
+    .join("\n");
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "gaming_activity_report.csv";
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 function GamingActivitiesPage() {
@@ -321,7 +349,7 @@ function GamingActivitiesPage() {
     }
 
     setLoading(true);
-    const response = await GETREQUEST<any>(
+    const response = await GETREQUEST<unknown>(
       externalUrl(base, `${id}/admin/game-activity?${buildQuery(filters)}`)
     );
     setLoading(false);
@@ -364,7 +392,6 @@ function GamingActivitiesPage() {
   return (
     <div className="space-y-6 p-4">
       <PageBreadcrumb pageTitle="Gaming Activity" />
-      <Infotext text="Review grouped gaming activity by period, bet type, product, status, source, and username using the betting API report contract from the Nuxt back office." />
 
       <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-950">
         <form
@@ -503,19 +530,20 @@ function GamingActivitiesPage() {
               {loading ? "Searching" : "Search"}
             </button>
           </div>
-
-          <div className="rounded-md bg-gray-50 px-3 py-2 text-xs text-gray-600 dark:bg-white/[0.03] dark:text-gray-400">
-            {groupedDescription(filters)}
-          </div>
         </form>
       </section>
 
       <section className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
         <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-800">
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">Results</h2>
-          <span className="rounded-md border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-600 dark:border-gray-800 dark:text-gray-300">
+          <button
+            type="button"
+            onClick={() => exportRows(rows, activeGroupBy)}
+            className="inline-flex items-center gap-2 rounded-md border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-900"
+          >
+            <Download size={14} />
             Excel export
-          </span>
+          </button>
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
