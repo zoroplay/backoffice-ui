@@ -201,9 +201,9 @@ function calcMargin(turnover: number, winnings: number) {
   return `${(((turnover - winnings) / turnover) * 100).toFixed(2)}%`;
 }
 
-function asRecord(value: unknown): Record<string, any> {
+function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, any>)
+    ? (value as Record<string, unknown>)
     : {};
 }
 
