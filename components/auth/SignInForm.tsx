@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,7 +9,7 @@ import Label from "@/components/form/Label";
 import Button from "@/components/ui/button/Button";
 import { EyeCloseIcon, EyeIcon } from "@/app/icons";
 import { GETREQUEST, POSTREQUEST } from "@/utils/base_request";
-import { storeSession } from "@/utils/session";
+import { getStoredSession, storeSession } from "@/utils/session";
 import { toast } from "sonner";
 
 // Define the validation schema using Zod
@@ -28,6 +28,22 @@ export default function SignInForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    const session = getStoredSession();
+    if (!session?.token) return;
+
+    const redirect =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("redirect")
+        : null;
+    const defaultPath =
+      session.user?.role === "Customer Relations"
+        ? "/player-management/online-players-report"
+        : "/dashboard";
+
+    router.replace(redirect?.startsWith("/") ? redirect : defaultPath);
+  }, [router]);
 
   // Set up react-hook-form with the Zod resolver
   const {
