@@ -1,5 +1,5 @@
-import PlayerListReportPage from "../components/PlayerListReportPage";
+import InactivePlayersReportClient from "../components/InactivePlayersReportClient";
 
 export default function InactivePlayersReportPage() {
-  return <PlayerListReportPage variant="inactive" />;
+  return <InactivePlayersReportClient />;
 }
