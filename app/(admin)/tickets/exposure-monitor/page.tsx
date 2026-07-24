@@ -5,7 +5,9 @@ import { Fragment, useEffect, useState } from "react";
 import { Ban, Check, ChevronDown, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 
-import { TicketBadge, TicketOpsShell, TicketSection } from "../components/TicketOpsShell";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
+
+import { TicketBadge, TicketSection } from "../components/TicketOpsShell";
 import {
   asRecord,
   BetDetailsPanel,
@@ -190,10 +192,8 @@ export default function TicketExposureMonitorPage() {
   }, [filter]);
 
   return (
-    <TicketOpsShell
-      title="Exposure Monitor"
-      description="Monitor tickets by stake or potential winnings exposure, completion percentage, and configured refresh settings."
-    >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Exposure Monitor" />
       <TicketSection title="Filters">
         <form
           className="grid gap-4 md:grid-cols-2 xl:grid-cols-6"
@@ -404,6 +404,6 @@ export default function TicketExposureMonitorPage() {
           </button>
         </div>
       </TicketSection>
-    </TicketOpsShell>
+    </div>
   );
 }

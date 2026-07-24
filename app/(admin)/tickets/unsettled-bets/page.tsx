@@ -5,7 +5,9 @@ import { Fragment, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Ban, Check, ChevronDown, ChevronRight, Pencil, Trash2, X } from "lucide-react";
 
-import { TicketOpsShell, TicketSection } from "../components/TicketOpsShell";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
+
+import { TicketSection } from "../components/TicketOpsShell";
 import EditTicketModal from "../components/EditTicketModal";
 import { GETREQUEST, POSTREQUEST } from "@/utils/base_request";
 import { useAuth } from "@/context/AuthContext";
@@ -199,10 +201,8 @@ export default function UnsettledBetsPage() {
   }, []);
 
   return (
-    <TicketOpsShell
-      title="Unsettled Bets"
-      description="Track open and unresolved sports tickets that still need settlement, cancellation, voiding, or manual review."
-    >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Unsettled Bets" />
       <TicketSection title="Results">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
@@ -384,7 +384,7 @@ export default function UnsettledBetsPage() {
           await loadData(pagination.current_page || 1);
         }}
       />
-    </TicketOpsShell>
+    </div>
   );
 }
 

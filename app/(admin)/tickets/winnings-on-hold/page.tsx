@@ -4,10 +4,9 @@ import { Fragment, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Check, ChevronDown, ChevronRight, Ban } from "lucide-react";
 
-import {
-  TicketOpsShell,
-  TicketSection,
-} from "../components/TicketOpsShell";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
+
+import { TicketSection } from "../components/TicketOpsShell";
 import { GETREQUEST, POSTREQUEST } from "@/utils/base_request";
 
 type WinningsBet = {
@@ -164,10 +163,8 @@ export default function WinningsOnHoldPage() {
   }, []);
 
   return (
-    <TicketOpsShell
-      title="Winnings On Hold"
-      description="Review winning tickets held for manual approval or investigation before payout."
-    >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Winnings On Hold" />
       <TicketSection title="Results">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
@@ -292,7 +289,7 @@ export default function WinningsOnHoldPage() {
           </button>
         </div>
       </TicketSection>
-    </TicketOpsShell>
+    </div>
   );
 }
 

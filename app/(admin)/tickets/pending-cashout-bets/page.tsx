@@ -4,7 +4,9 @@ import { Fragment, useEffect, useState } from "react";
 import { Ban, Check, ChevronDown, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 
-import { TicketOpsShell, TicketSection } from "../components/TicketOpsShell";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
+
+import { TicketSection } from "../components/TicketOpsShell";
 import {
   asRecord,
   BetDetailsPanel,
@@ -102,10 +104,8 @@ export default function PendingCashoutPage() {
   }, []);
 
   return (
-    <TicketOpsShell
-      title="Pending Cashout Bets"
-      description="Review cashout requests, inspect their selections, and approve or reject the pending cashout status."
-    >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Pending Cashout Bets" />
       <TicketSection title="Results">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
@@ -223,6 +223,6 @@ export default function PendingCashoutPage() {
           </button>
         </div>
       </TicketSection>
-    </TicketOpsShell>
+    </div>
   );
 }

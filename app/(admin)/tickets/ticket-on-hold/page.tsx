@@ -4,7 +4,9 @@ import { Fragment, useEffect, useState } from "react";
 import { Ban, Check, ChevronDown, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 
-import { TicketOpsShell, TicketSection } from "../components/TicketOpsShell";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
+
+import { TicketSection } from "../components/TicketOpsShell";
 import {
   asRecord,
   BetDetailsPanel,
@@ -130,10 +132,8 @@ export default function TicketOnHoldPage() {
   }, [filter, refreshTime]);
 
   return (
-    <TicketOpsShell
-      title="Tickets On Hold"
-      description="Review recent held tickets by bet type, stake or winnings range, and manually reject or move tickets back to pending."
-    >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Tickets On Hold" />
       <TicketSection title="Filters">
         <form
           className="grid gap-4 md:grid-cols-2 xl:grid-cols-6"
@@ -306,6 +306,6 @@ export default function TicketOnHoldPage() {
           </button>
         </div>
       </TicketSection>
-    </TicketOpsShell>
+    </div>
   );
 }

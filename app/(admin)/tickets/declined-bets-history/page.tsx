@@ -4,7 +4,9 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Calendar, Search, X } from "lucide-react";
 
-import { TicketOpsShell, TicketSection } from "../components/TicketOpsShell";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
+
+import { TicketSection } from "../components/TicketOpsShell";
 import { POSTREQUEST } from "@/utils/base_request";
 
 type Period =
@@ -295,10 +297,8 @@ export default function DeclinedBetsHistoryPage() {
   }
 
   return (
-    <TicketOpsShell
-      title="Declined Bets History"
-      description="Review declined bet slips and the market context that caused each rejection."
-    >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Declined Bets History" />
       <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-950">
         <form
           className="space-y-4"
@@ -481,7 +481,7 @@ export default function DeclinedBetsHistoryPage() {
           </div>
         ) : null}
       </TicketSection>
-    </TicketOpsShell>
+    </div>
   );
 }
 

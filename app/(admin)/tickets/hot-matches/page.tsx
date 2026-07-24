@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { TicketOpsShell, TicketSection } from "../components/TicketOpsShell";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
+
+import { TicketSection } from "../components/TicketOpsShell";
 import { asRecord, formatDate, rowValue, type AnyRecord } from "../components/ticketApiHelpers";
 import { GETREQUEST, POSTREQUEST } from "@/utils/base_request";
 
@@ -102,10 +104,8 @@ export default function HotMatchesPage() {
   }, []);
 
   return (
-    <TicketOpsShell
-      title="Hot Matches Setup"
-      description="Maintain highlighted betting events by event ID, fixture lookup, and active 1X2 option."
-    >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Hot Matches Setup" />
       <TicketSection title="Hot Matches Selection">
         <form
           onSubmit={(event) => {
@@ -218,6 +218,6 @@ export default function HotMatchesPage() {
           </div>
         </form>
       </TicketSection>
-    </TicketOpsShell>
+    </div>
   );
 }
