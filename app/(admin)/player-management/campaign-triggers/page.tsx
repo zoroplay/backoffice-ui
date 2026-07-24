@@ -28,10 +28,9 @@ import {
 } from "@/app/(admin)/player-management/crmApi";
 import {
   PlayerBadge,
-  PlayerManagementShell,
-  PlayerMetrics,
   PlayerSection,
 } from "@/app/(admin)/player-management/components/PlayerManagementShell";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Button from "@/components/ui/button/Button";
 import { Modal, ModalBody, ModalFooter, ModalHeader } from "@/components/ui/modal/Modal";
 import Pagination from "@/components/tables/Pagination";
@@ -63,19 +62,6 @@ function CampaignTriggersPage() {
     () => paginateLocally(triggers, page, tablePageSize),
     [page, triggers]
   );
-
-  const metrics = useMemo(() => {
-    const activeCount = triggers.filter((trigger) => trigger.active).length;
-    const inactiveCount = triggers.length - activeCount;
-
-    return [
-      { label: "Triggers", value: String(triggers.length), detail: "Configured automations" },
-      { label: "Active", value: String(activeCount), detail: "Currently enabled" },
-      { label: "Segments", value: String(segments.length), detail: "Eligibility sources" },
-      { label: "Bonuses", value: String(bonuses.length), detail: "Award targets" },
-      { label: "Inactive", value: String(inactiveCount), detail: "Disabled workflows" },
-    ];
-  }, [bonuses.length, segments.length, triggers]);
 
   const isViewMode = modalMode === "view";
 
@@ -330,16 +316,9 @@ function CampaignTriggersPage() {
   );
 
   return (
-    <PlayerManagementShell
-      title="Campaign Triggers"
-      description="Create and manage CRM campaign triggers for player events, rule conditions, duplication, status, and bonus delivery."
-    >
-      <PlayerMetrics metrics={metrics.slice(0, 4)} />
-
-      <PlayerSection
-        title="Campaign Triggers"
-        description="This route now uses the live campaign trigger endpoints from the source application."
-      >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Campaign Triggers" />
+      <PlayerSection title="Campaign Triggers">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="text-sm text-gray-500 dark:text-gray-400">
             {paginatedTriggers.pagination.total
@@ -599,7 +578,7 @@ function CampaignTriggersPage() {
                   Rule Conditions
                 </h3>
                 <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                  Conditions are stored in the source app's `ruleJson` trigger contract.
+                  Conditions are stored in the source app&apos;s `ruleJson` trigger contract.
                 </p>
               </div>
 
@@ -754,7 +733,7 @@ function CampaignTriggersPage() {
           )}
         </ModalFooter>
       </Modal>
-    </PlayerManagementShell>
+    </div>
   );
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
@@ -10,10 +10,9 @@ import {
 } from "@/app/(admin)/player-management/playerAccountsApi";
 import {
   naira,
-  PlayerManagementShell,
-  PlayerMetrics,
   PlayerSection,
 } from "@/app/(admin)/player-management/components/PlayerManagementShell";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Button from "@/components/ui/button/Button";
 import { withAuth } from "@/utils/withAuth";
 
@@ -44,52 +43,9 @@ function PlayerLiabilityReportPage() {
     void loadReport(true);
   }, [loadReport]);
 
-  const metrics = useMemo(() => {
-    if (!report) {
-      return [
-        { label: "Balances", value: naira(0), detail: "Wallet liability" },
-        { label: "Bonuses", value: naira(0), detail: "Bonus liability" },
-        { label: "In Transit", value: naira(0), detail: "Pending movement" },
-        { label: "Exposure", value: naira(0), detail: "Total tracked liability" },
-      ];
-    }
-
-    const bonusLiability =
-      report.balances.sportBonusBalance +
-      report.balances.casinoBonusBalance +
-      report.balances.virtualBonusBalance;
-
-    return [
-      {
-        label: "Balances",
-        value: naira(report.balances.totalPlayerBalances),
-        detail: "Wallet liability",
-      },
-      {
-        label: "Bonuses",
-        value: naira(bonusLiability),
-        detail: "Bonus liability",
-      },
-      {
-        label: "In Transit",
-        value: naira(report.fundsInTransit.total),
-        detail: "Pending movement",
-      },
-      {
-        label: "Exposure",
-        value: naira(report.balances.totalPlayerBalances + report.fundsInTransit.total),
-        detail: "Tracked liability",
-      },
-    ];
-  }, [report]);
-
   return (
-    <PlayerManagementShell
-      title="Player Liability Report"
-      description="Review live player balances and funds in transit using the same liability endpoint wired in the Nuxt application."
-    >
-      <PlayerMetrics metrics={metrics} />
-
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Player Liability Report" />
       <div className="flex justify-end">
         <Button
           variant="outline"
@@ -212,7 +168,7 @@ function PlayerLiabilityReportPage() {
           </table>
         </div>
       </PlayerSection>
-    </PlayerManagementShell>
+    </div>
   );
 }
 

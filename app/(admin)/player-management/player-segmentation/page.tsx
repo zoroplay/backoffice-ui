@@ -25,10 +25,9 @@ import {
 } from "@/app/(admin)/player-management/crmApi";
 import {
   PlayerBadge,
-  PlayerManagementShell,
-  PlayerMetrics,
   PlayerSection,
 } from "@/app/(admin)/player-management/components/PlayerManagementShell";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Button from "@/components/ui/button/Button";
 import { Modal, ModalBody, ModalFooter, ModalHeader } from "@/components/ui/modal/Modal";
 import Pagination from "@/components/tables/Pagination";
@@ -75,18 +74,6 @@ function PlayerSegmentationPage() {
   );
 
   const isViewMode = modalMode === "view";
-
-  const metrics = useMemo(() => {
-    const withBonus = segments.filter((segment) => Boolean(segment.bonusId)).length;
-    const withMessages = segments.filter((segment) => Boolean(segment.message)).length;
-
-    return [
-      { label: "Segments", value: String(segments.length), detail: "CRM segment definitions" },
-      { label: "Bonuses", value: String(bonuses.length), detail: "Available awards" },
-      { label: "With Bonus", value: String(withBonus), detail: "Segments linked to a bonus" },
-      { label: "Messaging", value: String(withMessages), detail: "Segments with message copy" },
-    ];
-  }, [bonuses.length, segments]);
 
   const loadSegments = useCallback(async (showLoader = true) => {
     if (showLoader) {
@@ -339,16 +326,9 @@ function PlayerSegmentationPage() {
   );
 
   return (
-    <PlayerManagementShell
-      title="Player Segmentation"
-      description="Create and manage CRM segments for player targeting, dynamic rules, attached bonuses, and member inspection."
-    >
-      <PlayerMetrics metrics={metrics} />
-
-      <PlayerSection
-        title="CRM Segments"
-        description="This route now uses the live CRM segment endpoints from the source application."
-      >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Player Segmentation" />
+      <PlayerSection title="CRM Segments">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="text-sm text-gray-500 dark:text-gray-400">
             {paginatedSegments.pagination.total
@@ -769,7 +749,7 @@ function PlayerSegmentationPage() {
           ) : null}
         </ModalFooter>
       </Modal>
-    </PlayerManagementShell>
+    </div>
   );
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
@@ -14,15 +14,11 @@ import {
   fetchPlayerActiveBonuses,
   fetchPlayerDetails,
   isBonusActive,
-  playerProfitLoss,
   type ActiveBonusRow,
   type PlayerAccountDetail,
 } from "@/app/(admin)/player-management/playerAccountsApi";
 import {
-  naira,
   PlayerBadge,
-  PlayerManagementShell,
-  PlayerMetrics,
   PlayerSection,
 } from "@/app/(admin)/player-management/components/PlayerManagementShell";
 import { PlayerQuickActions } from "@/app/(admin)/player-management/components/PlayerQuickActions";
@@ -31,6 +27,7 @@ import { PlayerInfoGamingActivityTab } from "@/app/(admin)/player-management/com
 import { PlayerInfoEditDetailsTab } from "@/app/(admin)/player-management/components/PlayerInfoEditDetailsTab";
 import { PlayerBettingParametersTab } from "@/app/(admin)/player-management/components/PlayerBettingParametersTab";
 import { formatDate, money } from "@/app/(admin)/tickets/components/ticketApiHelpers";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Button from "@/components/ui/button/Button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { withAuth } from "@/utils/withAuth";
@@ -86,38 +83,6 @@ function PlayerInfoPage() {
   const wallet = detail?.wallet ?? {};
   const username = detailValue(user, ["username"], "Player");
   const statusCode = Number(user.status ?? 0);
-  const profitLoss = playerProfitLoss(wallet);
-
-  const metrics = useMemo(
-    () => [
-      {
-        label: "Deposits",
-        value: money(wallet.totalDeposits ?? wallet.total_deposit),
-        detail: "Lifetime deposits",
-      },
-      {
-        label: "Withdrawals",
-        value: money(wallet.totalWithdrawals ?? wallet.total_withdrawals),
-        detail: "Lifetime withdrawals",
-      },
-      {
-        label: "Pending Withdrawals",
-        value: money(wallet.pendingWithdrawals ?? wallet.pending_withdrawals),
-        detail: "Outstanding requests",
-      },
-      {
-        label: "Profit/Loss",
-        value: naira(profitLoss),
-        detail: profitLoss >= 0 ? "Positive balance delta" : "Negative balance delta",
-      },
-      {
-        label: "Active Bonuses",
-        value: String(activeBonusCount(bonuses)),
-        detail: `${bonuses.length} bonus record(s) loaded`,
-      },
-    ],
-    [bonuses, profitLoss, wallet.pendingWithdrawals, wallet.pending_withdrawals, wallet.totalDeposits, wallet.totalWithdrawals, wallet.total_deposit, wallet.total_withdrawals]
-  );
 
   const handleBonusAction = useCallback(
     async (bonus: ActiveBonusRow, action: "activate" | "deactivate") => {
@@ -150,12 +115,8 @@ function PlayerInfoPage() {
   );
 
   return (
-    <PlayerManagementShell
-      title={loading ? "Player Account" : `Player Account: ${username}`}
-      description="Live player profile view backed by player detail and active bonus endpoints from the source application."
-    >
-      <PlayerMetrics metrics={metrics} />
-
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle={loading ? "Player Account" : `Player Account: ${username}`} />
       <PlayerSection title="Account Overview">
         {loading ? (
           <div className="py-10 text-center text-sm text-gray-500 dark:text-gray-400">
@@ -411,7 +372,7 @@ function PlayerInfoPage() {
           </div>
         )}
       </PlayerSection>
-    </PlayerManagementShell>
+    </div>
   );
 }
 
