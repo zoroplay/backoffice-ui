@@ -1,17 +1,52 @@
+ "use client";
+
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 
-import { sureOddPayments } from "../../components/contentManagementData";
+import {
+  fetchSureOddPayments,
+  sureOddPaymentId,
+  sureOddPaymentName,
+  sureOddPaymentPhone,
+  sureOddPaymentStatus,
+  sureOddPaymentTitle,
+  type SureOddPaymentRecord,
+} from "../api";
 
 export default function SureOddsPaymentsPage() {
+  const [rows, setRows] = useState<SureOddPaymentRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadPayments() {
+      setLoading(true);
+      try {
+        const data = await fetchSureOddPayments();
+        if (!cancelled) setRows(data);
+      } catch (error) {
+        if (!cancelled) {
+          toast.error(error instanceof Error ? error.message : "Unable to load sure odd payments");
+          setRows([]);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    void loadPayments();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return (
     <div className="space-y-6 p-4">
       <PageBreadcrumb pageTitle="Sure Odds Payments" />
-      <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-950">
-        <h1 className="text-xl font-semibold text-gray-900 dark:text-white">Sure Odds Payments</h1>
-        <p className="mt-2 max-w-4xl text-sm leading-6 text-gray-600 dark:text-gray-400">
-          Review Sure Odds buyers, phone numbers, payment treatment status, pagination, and the mark-treated action preserved from Nuxt.
-        </p>
-      </section>
       <section className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
         <div className="border-b border-gray-200 px-5 py-4 dark:border-gray-800">
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">List</h2>
@@ -26,21 +61,33 @@ export default function SureOddsPaymentsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-900">
-              {sureOddPayments.map((payment) => (
-                <tr key={payment.id}>
-                  <td className="whitespace-nowrap px-4 py-3 text-gray-700 dark:text-gray-300">{payment.paidBy}</td>
-                  <td className="whitespace-nowrap px-4 py-3 text-gray-700 dark:text-gray-300">{payment.phoneNumber}</td>
-                  <td className="whitespace-nowrap px-4 py-3 text-gray-700 dark:text-gray-300">{payment.sureOddTitle}</td>
-                  <td className="whitespace-nowrap px-4 py-3 text-gray-700 dark:text-gray-300">{payment.status === 0 ? "Not Treated" : "Treated"}</td>
-                  <td className="whitespace-nowrap px-4 py-3">
-                    {payment.status === 0 ? (
-                      <button type="button" className="rounded-md bg-success-500 px-3 py-1.5 text-xs font-medium text-white">Mark Treated</button>
-                    ) : (
-                      <span className="text-xs text-gray-500 dark:text-gray-400">-</span>
-                    )}
+              {loading ? (
+                <tr>
+                  <td colSpan={5} className="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                    Loading Please wait....
                   </td>
                 </tr>
-              ))}
+              ) : rows.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                    No record found
+                  </td>
+                </tr>
+              ) : (
+                rows.map((payment) => (
+                  <tr key={sureOddPaymentId(payment)}>
+                    <td className="whitespace-nowrap px-4 py-3 text-gray-700 dark:text-gray-300">{sureOddPaymentName(payment)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-gray-700 dark:text-gray-300">{sureOddPaymentPhone(payment)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-gray-700 dark:text-gray-300">{sureOddPaymentTitle(payment)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-gray-700 dark:text-gray-300">{sureOddPaymentStatus(payment) === 0 ? "Not Treated" : "Treated"}</td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <span className="text-xs text-gray-500 dark:text-gray-400">
+                        {sureOddPaymentStatus(payment) === 0 ? "-" : "-"}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
