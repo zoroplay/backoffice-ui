@@ -4,8 +4,17 @@ type AnyRecord = Record<string, any>;
 
 export type BetHistorySearchFilter = {
   clientId: string;
+  period?: string;
+  username?: string;
+  from?: string;
+  to?: string;
+  bet_type?: string;
+  source?: string;
+  is_booked?: number | string;
   id?: string;
   share_code?: string;
+  status?: number | string;
+  event_type?: string;
   perPage?: number;
 };
 
@@ -64,6 +73,7 @@ export async function fetchBetHistoryPage(
 
   Object.entries(filter).forEach(([key, value]) => {
     if (value === undefined || value === null || value === "") return;
+    if (key === "clientId" || key === "period") return;
     query.set(key, String(value));
   });
 
@@ -81,8 +91,8 @@ export async function fetchBetHistoryPage(
     ? dataNode.data
     : Array.isArray(root.data)
       ? root.data
-      : Array.isArray(body)
-        ? body
+      : Array.isArray(response.data)
+        ? response.data
         : [];
   const total = numberValue(
     meta.count ?? dataNode.count ?? dataNode.total ?? root.count ?? rows.length,
