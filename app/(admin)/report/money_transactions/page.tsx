@@ -2,10 +2,8 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Calendar, Search, X } from "lucide-react";
+import { Calendar, Download, Search, X } from "lucide-react";
 
-import PageBreadcrumb from "@/components/common/PageBreadCrumb";
-import { Infotext } from "@/components/common/Info";
 import { POSTREQUEST } from "@/utils/base_request";
 import { withAuth } from "@/utils/withAuth";
 
@@ -275,6 +273,51 @@ function paginationFrom(metaValue: unknown, page: number, count: number): Pagina
   };
 }
 
+function escapeCsv(value: string | number) {
+  return `"${String(value).replace(/"/g, '""')}"`;
+}
+
+function exportRows(rows: MoneyTransaction[]) {
+  if (!rows.length) {
+    toast.error("No record found");
+    return;
+  }
+
+  const header = [
+    "Date",
+    "Transaction ID",
+    "User",
+    "Operation Type",
+    "Description",
+    "Amount",
+    "Prev. Balance",
+    "Balance",
+  ];
+
+  const body = rows.map((row) => [
+    row.createdAt,
+    row.transactionNo,
+    row.username,
+    row.subject,
+    row.description,
+    money(row.amount, row.transactionType),
+    money(previousBalance(row)),
+    money(row.balance),
+  ]);
+
+  const csv = [header, ...body]
+    .map((line) => line.map((value) => escapeCsv(value)).join(","))
+    .join("\n");
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "money_transactions_report.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 function MoneyTransactions() {
   const [filters, setFilters] = useState<FilterState>(defaultFilters);
   const [paging, setPaging] = useState(true);
@@ -287,11 +330,6 @@ function MoneyTransactions() {
     current_page: 1,
   });
   const [loading, setLoading] = useState(false);
-
-  const totalAmount = rows.reduce(
-    (sum, row) => sum + (row.transactionType === "debit" ? -row.amount : row.amount),
-    0
-  );
 
   function updatePeriod(period: Period) {
     setFilters((current) => ({ ...current, period, ...rangeForPeriod(period) }));
@@ -308,7 +346,7 @@ function MoneyTransactions() {
       keyword: filters.keyword,
       username: filters.username,
     };
-    const response = await POSTREQUEST<any>(
+    const response = await POSTREQUEST<unknown>(
       `/admin/wallet/${clientId()}/get-money-transactions?page=${page}`,
       payload
     );
@@ -334,16 +372,10 @@ function MoneyTransactions() {
   function resetFilter() {
     setFilters(defaultFilters());
     setPaging(true);
-    setRows([]);
-    setPagination({ total: 0, per_page: 10, from: 0, to: 0, current_page: 1 });
   }
 
   return (
-    <div className="space-y-6 p-4">
-      <PageBreadcrumb pageTitle="Money Transactions" />
-
-      <Infotext text="Search wallet transactions by operation group, transaction ID, keyword, username, and date range." />
-
+    <div className="space-y-6">
       <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-950">
         <form
           className="space-y-4"
@@ -448,24 +480,6 @@ function MoneyTransactions() {
               Clear all filters
             </button>
           </div>
-
-          <div className="grid gap-3 md:grid-cols-3">
-            <Metric label="Transactions" value={rows.length.toLocaleString()} />
-            <Metric
-              label="Net Amount"
-              value={money(Math.abs(totalAmount), totalAmount < 0 ? "debit" : "credit")}
-            />
-            <Metric
-              label="Debits"
-              value={rows.filter((row) => row.transactionType === "debit").length.toLocaleString()}
-            />
-          </div>
-
-          <div className="rounded-md bg-gray-50 px-3 py-2 text-xs text-gray-600 dark:bg-white/[0.03] dark:text-gray-400">
-            POST /admin/wallet/{clientId}/get-money-transactions?page=
-            {pagination.current_page} with period, from, to, transactionType,
-            referenceNo, keyword, and username.
-          </div>
         </form>
       </section>
 
@@ -474,9 +488,14 @@ function MoneyTransactions() {
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">
             Results
           </h2>
-          <span className="rounded-md border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-600 dark:border-gray-800 dark:text-gray-300">
+          <button
+            type="button"
+            onClick={() => exportRows(rows)}
+            className="inline-flex items-center gap-2 rounded-md border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-900"
+          >
+            <Download size={14} />
             Excel export
-          </span>
+          </button>
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
@@ -551,36 +570,34 @@ function MoneyTransactions() {
             </tbody>
           </table>
         </div>
-        {paging ? (
-          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
-            <span className="text-sm text-gray-600 dark:text-gray-300">
-              Showing{" "}
-              {pagination.total
-                ? `${pagination.from} to ${pagination.to} of ${pagination.total}`
-                : rows.length}{" "}
-              entries
-            </span>
-            <button
-              type="button"
-              disabled={pagination.current_page <= 1 || loading}
-              onClick={() => void search(pagination.current_page - 1)}
-              className="rounded-md border border-gray-300 px-3 py-1.5 text-sm disabled:opacity-40 dark:border-gray-700"
-            >
-              Previous
-            </button>
-            <span className="text-sm text-gray-600 dark:text-gray-300">
-              Page {pagination.current_page} of {pagination.last_page ?? 1}
-            </span>
-            <button
-              type="button"
-              disabled={pagination.current_page >= (pagination.last_page ?? 1) || loading}
-              onClick={() => void search(pagination.current_page + 1)}
-              className="rounded-md border border-gray-300 px-3 py-1.5 text-sm disabled:opacity-40 dark:border-gray-700"
-            >
-              Next
-            </button>
-          </div>
-        ) : null}
+        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+          <span className="text-sm text-gray-600 dark:text-gray-300">
+            Showing{" "}
+            {pagination.total
+              ? `${pagination.from} to ${pagination.to} of ${pagination.total}`
+              : rows.length}{" "}
+            entries
+          </span>
+          <button
+            type="button"
+            disabled={pagination.current_page <= 1 || loading}
+            onClick={() => void search(pagination.current_page - 1)}
+            className="rounded-md border border-gray-300 px-3 py-1.5 text-sm disabled:opacity-40 dark:border-gray-700"
+          >
+            Previous
+          </button>
+          <span className="text-sm text-gray-600 dark:text-gray-300">
+            Page {pagination.current_page} of {pagination.last_page ?? 1}
+          </span>
+          <button
+            type="button"
+            disabled={pagination.current_page >= (pagination.last_page ?? 1) || loading}
+            onClick={() => void search(pagination.current_page + 1)}
+            className="rounded-md border border-gray-300 px-3 py-1.5 text-sm disabled:opacity-40 dark:border-gray-700"
+          >
+            Next
+          </button>
+        </div>
       </section>
     </div>
   );
@@ -599,15 +616,6 @@ function DateInput({ value, onChange }: { value: string; onChange: (value: strin
         className="h-10 w-full rounded-md border border-gray-300 pl-9 pr-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"
       />
     </label>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-md bg-gray-50 px-3 py-2 dark:bg-white/[0.03]">
-      <div className="text-xs text-gray-500 dark:text-gray-400">{label}</div>
-      <div className="font-semibold text-gray-900 dark:text-white">{value}</div>
-    </div>
   );
 }
 
