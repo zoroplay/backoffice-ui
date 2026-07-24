@@ -224,7 +224,6 @@ function DepositsWithdrawalsPage() {
   return (
     <BankingPageShell
       title="Deposits / Withdrawals Manager"
-      description="Run the live wallet deposit and withdrawal workflow from the Nuxt banking route, including payment method filtering, paged results, and withdrawal approval or rejection."
     >
       <BankingMetrics metrics={metrics} />
 
@@ -360,11 +359,6 @@ function DepositsWithdrawalsPage() {
 
       <BankingSection
         title={activeTab === "Withdrawal" ? "Withdrawals" : "Deposits"}
-        description={
-          activeTab === "Withdrawal"
-            ? `Calls POST /admin/wallet/withdrawals?page=${paging ? pagination.current_page : 1} and allows live approve / reject actions for pending requests.`
-            : `Calls POST /admin/wallet/deposits?page=${paging ? pagination.current_page : 1} using the Nuxt filter contract, including startDate and endDate.`
-        }
       >
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 text-sm text-gray-500 dark:text-gray-400">
           <span>Client ID: {clientId() || "-"}</span>
@@ -564,10 +558,6 @@ function DepositsWithdrawalsPage() {
       <Modal isOpen={Boolean(rejecting)} onClose={() => setRejecting(null)} size="lg">
         <ModalHeader>Leave a Comment</ModalHeader>
         <ModalBody className="space-y-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            This matches the Nuxt rejection flow and sends the comment to
-            `PUT /admin/wallet/withdrawals/update`.
-          </p>
           <textarea
             rows={8}
             value={rejectComment}
