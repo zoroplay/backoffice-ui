@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Calendar, Search, X } from "lucide-react";
+import { Calendar, Download, Search, X } from "lucide-react";
 
 import { POSTREQUEST } from "@/utils/base_request";
 import { periodOptions, rangeForPeriod, type Period } from "../liveReportApi";
@@ -26,7 +26,6 @@ type PayoutReportRow = {
   winnings: number;
   payouts: number;
   balance: number;
-  previousBalance: number;
 };
 
 type Totals = {
@@ -34,15 +33,6 @@ type Totals = {
   winnings: number;
   payouts: number;
   balance: number;
-};
-
-type Pagination = {
-  total: number;
-  per_page: number;
-  from: number;
-  to: number;
-  current_page: number;
-  last_page?: number;
 };
 
 function defaultFilters(): FilterState {
@@ -77,25 +67,48 @@ function mapRow(itemValue: unknown, index: number): PayoutReportRow {
     winnings: toNumber(item.winnings ?? item.totalWinnings),
     payouts: toNumber(item.payouts ?? item.totalPayouts),
     balance: toNumber(item.balance),
-    previousBalance: toNumber(item.previous_balance ?? item.previousBalance ?? item.balance),
   };
 }
 
-function paginationFrom(data: unknown, page: number, count: number): Pagination {
-  const payload = asRecord(data);
-  const bets = asRecord(payload.bets);
-  const perPage = toNumber(bets.per_page ?? bets.perPage ?? payload.per_page ?? payload.perPage, count || 10);
-  const total = toNumber(bets.total ?? payload.total ?? payload.count, count);
-  const currentPage = toNumber(bets.current_page ?? bets.currentPage ?? payload.current_page ?? payload.currentPage, page);
+function escapeCsv(value: string | number) {
+  return `"${String(value).replace(/"/g, '""')}"`;
+}
 
-  return {
-    total,
-    per_page: perPage,
-    from: toNumber(bets.from ?? payload.from, total ? (currentPage - 1) * perPage + 1 : 0),
-    to: toNumber(bets.to ?? payload.to, Math.min(currentPage * perPage, total)),
-    current_page: currentPage,
-    last_page: toNumber(bets.last_page ?? bets.lastPage ?? payload.last_page ?? payload.lastPage, perPage ? Math.max(1, Math.ceil(total / perPage)) : 1),
-  };
+function exportRows(rows: PayoutReportRow[]) {
+  if (!rows.length) {
+    toast.error("No record found");
+    return;
+  }
+
+  const header = [
+    "Username",
+    "No of Bets",
+    "Total Winning",
+    "Total Payout",
+    "Pending Payout",
+    "Available Balance",
+  ];
+
+  const body = rows.map((row) => [
+    row.username,
+    row.noOfBets,
+    money(row.winnings),
+    money(row.payouts),
+    money(row.winnings - row.payouts),
+    money(row.balance),
+  ]);
+
+  const csv = [header, ...body]
+    .map((line) => line.map((value) => escapeCsv(value)).join(","))
+    .join("\n");
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "payout_transactions_report.csv";
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 export default function PayoutTransactionsClient() {
@@ -104,7 +117,6 @@ export default function PayoutTransactionsClient() {
   const [paging, setPaging] = useState(true);
   const [rows, setRows] = useState<PayoutReportRow[]>([]);
   const [totals, setTotals] = useState<Totals>({ tickets: 0, winnings: 0, payouts: 0, balance: 0 });
-  const [pagination, setPagination] = useState<Pagination>({ total: 0, per_page: 10, from: 0, to: 0, current_page: 1 });
   const [loading, setLoading] = useState(false);
 
   function updatePeriod(period: Period) {
@@ -118,10 +130,8 @@ export default function PayoutTransactionsClient() {
       from: filters.from,
       to: filters.to,
       client_type: filters.clientType,
-      changed_balances: changedOnly,
-      paging,
     };
-    const response = await POSTREQUEST<any>(`api/admin/reporting/payout-report?page=${page}`, payload);
+    const response = await POSTREQUEST<unknown>(`api/admin/reporting/payout-report?page=${page}`, payload);
     setLoading(false);
 
     const body = asRecord(response.data);
@@ -133,25 +143,19 @@ export default function PayoutTransactionsClient() {
     const results = asRecord(body.results);
     const rawRows = Array.isArray(results.data) ? results.data : Array.isArray(body.data) ? body.data : [];
     const mapped = rawRows.map(mapRow);
-    const visibleRows = changedOnly ? mapped.filter((row) => row.balance !== row.previousBalance) : mapped;
-
-    setRows(visibleRows);
+    setRows(mapped);
     setTotals({
-      tickets: toNumber(body.totalTicket, visibleRows.reduce((sum, row) => sum + row.noOfBets, 0)),
-      winnings: toNumber(body.totalWinnings, visibleRows.reduce((sum, row) => sum + row.winnings, 0)),
-      payouts: toNumber(body.totalPayouts, visibleRows.reduce((sum, row) => sum + row.payouts, 0)),
-      balance: toNumber(body.totalBalance, visibleRows.reduce((sum, row) => sum + row.balance, 0)),
+      tickets: toNumber(body.totalTicket, mapped.reduce((sum, row) => sum + row.noOfBets, 0)),
+      winnings: toNumber(body.totalWinnings, mapped.reduce((sum, row) => sum + row.winnings, 0)),
+      payouts: toNumber(body.totalPayouts, mapped.reduce((sum, row) => sum + row.payouts, 0)),
+      balance: toNumber(body.totalBalance, mapped.reduce((sum, row) => sum + row.balance, 0)),
     });
-    setPagination(paginationFrom(body, page, visibleRows.length));
   }
 
   function resetFilter() {
     setFilters(defaultFilters());
     setChangedOnly(false);
     setPaging(true);
-    setRows([]);
-    setTotals({ tickets: 0, winnings: 0, payouts: 0, balance: 0 });
-    setPagination({ total: 0, per_page: 10, from: 0, to: 0, current_page: 1 });
   }
 
   return (
@@ -203,26 +207,20 @@ export default function PayoutTransactionsClient() {
               Clear all filters
             </button>
           </div>
-
-          <div className="grid gap-3 md:grid-cols-4">
-            <Metric label="No of Bets" value={totals.tickets.toLocaleString()} />
-            <Metric label="Total Winning" value={money(totals.winnings)} />
-            <Metric label="Total Payout" value={money(totals.payouts)} />
-            <Metric label="Pending Payout" value={money(totals.winnings - totals.payouts)} />
-          </div>
-
-          <div className="rounded-md bg-gray-50 px-3 py-2 text-xs text-gray-600 dark:bg-white/[0.03] dark:text-gray-400">
-            POST api/admin/reporting/payout-report?page={pagination.current_page} with period, from, to, client_type, changed balances, and paging.
-          </div>
         </form>
       </section>
 
       <section className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
         <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-800">
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">Results</h2>
-          <span className="rounded-md border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-600 dark:border-gray-800 dark:text-gray-300">
+          <button
+            type="button"
+            onClick={() => exportRows(rows)}
+            className="inline-flex items-center gap-2 rounded-md border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-900"
+          >
+            <Download size={14} />
             Excel export
-          </span>
+          </button>
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
@@ -270,15 +268,6 @@ export default function PayoutTransactionsClient() {
             </tfoot>
           </table>
         </div>
-        {paging ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 px-5 py-4 text-sm text-gray-500 dark:border-gray-800 dark:text-gray-400">
-            <span>Showing {pagination.total ? `${pagination.from} to ${pagination.to} of ${pagination.total}` : rows.length} entries</span>
-            <div className="flex gap-2">
-              <button type="button" disabled={pagination.current_page <= 1 || loading} onClick={() => void search(pagination.current_page - 1)} className="h-8 rounded-md border border-gray-300 px-3 disabled:opacity-40 dark:border-gray-700">Prev</button>
-              <button type="button" disabled={pagination.current_page >= (pagination.last_page ?? 1) || loading} onClick={() => void search(pagination.current_page + 1)} className="h-8 rounded-md border border-gray-300 px-3 disabled:opacity-40 dark:border-gray-700">Next</button>
-            </div>
-          </div>
-        ) : null}
       </section>
     </div>
   );
@@ -294,14 +283,5 @@ function DateInput({ value, onChange }: { value: string; onChange: (value: strin
         className="h-10 w-full rounded-md border border-gray-300 pl-9 pr-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"
       />
     </label>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-md bg-gray-50 px-3 py-2 dark:bg-white/[0.03]">
-      <div className="text-xs text-gray-500 dark:text-gray-400">{label}</div>
-      <div className="font-semibold text-gray-900 dark:text-white">{value}</div>
-    </div>
   );
 }
