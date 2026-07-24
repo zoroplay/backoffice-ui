@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Calendar, Search, X } from "lucide-react";
+import { Calendar, Download, Search, X } from "lucide-react";
 
 import { POSTREQUEST } from "@/utils/base_request";
 import { periodOptions, rangeForPeriod, type Period } from "../liveReportApi";
@@ -27,7 +27,6 @@ type AccountingRow = {
   totalGain: number;
   companyProfit: number;
   balance: number;
-  previousBalance: number;
 };
 
 type Totals = {
@@ -35,15 +34,6 @@ type Totals = {
   winnings: number;
   profit: number;
   balance: number;
-};
-
-type Pagination = {
-  total: number;
-  per_page: number;
-  from: number;
-  to: number;
-  current_page: number;
-  last_page?: number;
 };
 
 function defaultFilters(): FilterState {
@@ -79,25 +69,50 @@ function mapRow(itemValue: unknown, index: number): AccountingRow {
     totalGain: toNumber(item.total_gain ?? item.totalGain ?? item.totalWinnings),
     companyProfit: toNumber(item.company_profit ?? item.companyProfit),
     balance: toNumber(item.balance),
-    previousBalance: toNumber(item.previous_balance ?? item.previousBalance ?? item.balance),
   };
 }
 
-function paginationFrom(data: unknown, page: number, count: number): Pagination {
-  const payload = asRecord(data);
-  const bets = asRecord(payload.bets);
-  const perPage = toNumber(payload.per_page ?? payload.perPage ?? bets.per_page ?? bets.perPage, count || 10);
-  const total = toNumber(payload.total ?? payload.count ?? bets.total, count);
-  const currentPage = toNumber(payload.current_page ?? payload.currentPage ?? bets.current_page ?? bets.currentPage, page);
+function escapeCsv(value: string | number) {
+  return `"${String(value).replace(/"/g, '""')}"`;
+}
 
-  return {
-    total,
-    per_page: perPage,
-    from: toNumber(payload.from ?? bets.from, total ? (currentPage - 1) * perPage + 1 : 0),
-    to: toNumber(payload.to ?? bets.to, Math.min(currentPage * perPage, total)),
-    current_page: currentPage,
-    last_page: toNumber(payload.last_page ?? payload.lastPage ?? bets.last_page ?? bets.lastPage, perPage ? Math.max(1, Math.ceil(total / perPage)) : 1),
-  };
+function exportRows(rows: AccountingRow[]) {
+  if (!rows.length) {
+    toast.error("No record found");
+    return;
+  }
+
+  const header = [
+    "Username",
+    "Full Name",
+    "Client Type",
+    "Total Stake",
+    "Total Winnings",
+    "Profit",
+    "Available Balance",
+  ];
+
+  const body = rows.map((row) => [
+    row.username,
+    row.fullName,
+    row.channel,
+    money(row.totalStake),
+    money(row.totalGain),
+    money(row.companyProfit),
+    money(row.balance),
+  ]);
+
+  const csv = [header, ...body]
+    .map((line) => line.map((value) => escapeCsv(value)).join(","))
+    .join("\n");
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "accounting_report.csv";
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 export default function AccountingReportClient() {
@@ -106,7 +121,6 @@ export default function AccountingReportClient() {
   const [paging, setPaging] = useState(true);
   const [rows, setRows] = useState<AccountingRow[]>([]);
   const [totals, setTotals] = useState<Totals>({ stake: 0, winnings: 0, profit: 0, balance: 0 });
-  const [pagination, setPagination] = useState<Pagination>({ total: 0, per_page: 10, from: 0, to: 0, current_page: 1 });
   const [loading, setLoading] = useState(false);
 
   function updatePeriod(period: Period) {
@@ -120,10 +134,8 @@ export default function AccountingReportClient() {
       from: filters.from,
       to: filters.to,
       client_type: filters.clientType,
-      changed_balances: changedOnly,
-      paging,
     };
-    const response = await POSTREQUEST<any>(`api/admin/reporting/get-accounting-report?page=${page}`, payload);
+    const response = await POSTREQUEST<unknown>(`api/admin/reporting/get-accounting-report?page=${page}`, payload);
     setLoading(false);
 
     const body = asRecord(response.data);
@@ -143,16 +155,12 @@ export default function AccountingReportClient() {
       profit: toNumber(body.totalCoProfit, mapped.reduce((sum, row) => sum + row.companyProfit, 0)),
       balance: toNumber(body.totalBalance, mapped.reduce((sum, row) => sum + row.balance, 0)),
     });
-    setPagination(paginationFrom(body, page, mapped.length));
   }
 
   function resetFilter() {
     setFilters(defaultFilters());
     setChangedOnly(false);
     setPaging(true);
-    setRows([]);
-    setTotals({ stake: 0, winnings: 0, profit: 0, balance: 0 });
-    setPagination({ total: 0, per_page: 10, from: 0, to: 0, current_page: 1 });
   }
 
   return (
@@ -193,25 +201,20 @@ export default function AccountingReportClient() {
             </button>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-4">
-            <Metric label="Total Stake" value={money(totals.stake)} />
-            <Metric label="Total Winnings" value={money(totals.winnings)} />
-            <Metric label="Company Profit" value={money(totals.profit)} danger={totals.profit < 0} />
-            <Metric label="Total Balance" value={money(totals.balance)} />
-          </div>
-
-          <div className="rounded-md bg-gray-50 px-3 py-2 text-xs text-gray-600 dark:bg-white/[0.03] dark:text-gray-400">
-            POST api/admin/reporting/get-accounting-report?page={pagination.current_page} with period, from, to, client_type, changed balances, and paging.
-          </div>
         </form>
       </section>
 
       <section className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
         <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-800">
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">Results</h2>
-          <span className="rounded-md border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-600 dark:border-gray-800 dark:text-gray-300">
+          <button
+            type="button"
+            onClick={() => exportRows(rows)}
+            className="inline-flex items-center gap-2 rounded-md border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-900"
+          >
+            <Download size={14} />
             Excel export
-          </span>
+          </button>
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
@@ -247,25 +250,7 @@ export default function AccountingReportClient() {
             </tfoot>
           </table>
         </div>
-        {paging ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 px-5 py-4 text-sm text-gray-500 dark:border-gray-800 dark:text-gray-400">
-            <span>Showing {pagination.total ? `${pagination.from} to ${pagination.to} of ${pagination.total}` : rows.length} rows</span>
-            <div className="flex gap-2">
-              <button type="button" disabled={pagination.current_page <= 1 || loading} onClick={() => void search(pagination.current_page - 1)} className="h-8 rounded-md border border-gray-300 px-3 disabled:opacity-40 dark:border-gray-700">Prev</button>
-              <button type="button" disabled={pagination.current_page >= (pagination.last_page ?? 1) || loading} onClick={() => void search(pagination.current_page + 1)} className="h-8 rounded-md border border-gray-300 px-3 disabled:opacity-40 dark:border-gray-700">Next</button>
-            </div>
-          </div>
-        ) : null}
       </section>
-    </div>
-  );
-}
-
-function Metric({ label, value, danger = false }: { label: string; value: string; danger?: boolean }) {
-  return (
-    <div className="rounded-md border border-gray-200 p-3 dark:border-gray-800">
-      <p className="text-xs font-medium uppercase text-gray-500 dark:text-gray-400">{label}</p>
-      <p className={`mt-1 text-lg font-semibold ${danger ? "text-red-600 dark:text-red-400" : "text-gray-900 dark:text-white"}`}>{value}</p>
     </div>
   );
 }
