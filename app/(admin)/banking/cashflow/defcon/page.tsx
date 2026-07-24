@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 
-import { BankingPageShell, BankingSection } from "../../components/BankingPageShell";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
+
+import { BankingSection } from "../../components/BankingPageShell";
 
 const cashflowTabs = [
   { label: "CashBooks", href: "/banking/cashflow/cash-books" },
@@ -16,10 +18,8 @@ const cashflowTabs = [
 
 export default function DefconPage() {
   return (
-    <BankingPageShell
-      title="Defcon"
-      description="The source Nuxt route is a cashflow tab shell with no implemented Defcon workflow. This React route preserves that in-progress navigation state instead of inventing unsupported branch variance logic."
-    >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Defcon" />
       <BankingSection title="Cashflow Tabs">
         <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-4 dark:border-gray-800">
           {cashflowTabs.map((tab) => (
@@ -37,6 +37,6 @@ export default function DefconPage() {
           ...
         </div>
       </BankingSection>
-    </BankingPageShell>
+    </div>
   );
 }

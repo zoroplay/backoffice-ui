@@ -3,10 +3,10 @@
 import { useMemo, useState } from "react";
 import { Download, Search } from "lucide-react";
 
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Button from "@/components/ui/button/Button";
 
 import {
-  PlayerManagementShell,
   PlayerSection,
   PlayerTable,
 } from "../components/PlayerManagementShell";
@@ -71,10 +71,8 @@ export default function PlayerActivityReportPage() {
   );
 
   return (
-    <PlayerManagementShell
-      title="Player Activity Report"
-      description="Nuxt exposes this route as a reporting shell with grouped filters, a paging toggle, and an exportable results table, but without a wired backend query. This page preserves that structure without inventing unsupported API behavior."
-    >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Player Activity Report" />
       <PlayerSection title="Filters">
         <form className="space-y-4" onSubmit={(event) => event.preventDefault()}>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -229,7 +227,7 @@ export default function PlayerActivityReportPage() {
           rows={rows}
         />
       </PlayerSection>
-    </PlayerManagementShell>
+    </div>
   );
 }
 

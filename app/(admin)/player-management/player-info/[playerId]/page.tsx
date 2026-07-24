@@ -303,9 +303,7 @@ function PlayerInfoPage() {
               </TabsContent>
 
               <TabsContent value="logins" className="mt-0">
-                <div className="rounded-lg border border-gray-200 bg-white p-6 text-sm text-gray-500 shadow-sm dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400">
-                  The source Nuxt page exposed this tab without a rendered logins view.
-                </div>
+                <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-950" />
               </TabsContent>
 
               <TabsContent value="betting-parameters" className="mt-0">

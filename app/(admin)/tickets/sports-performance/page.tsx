@@ -1,11 +1,11 @@
-import { TicketOpsShell, TicketSection } from "../components/TicketOpsShell";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
+
+import { TicketSection } from "../components/TicketOpsShell";
 
 export default function SportsPerformancePage() {
   return (
-    <TicketOpsShell
-      title="Sports Performance"
-      description="The source Nuxt page for this route is still marked as undergoing development, so this React route preserves that user-visible state without fabricated performance data."
-    >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Exposure Monitor" />
       <TicketSection title="Status">
         <div className="py-12 text-center">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
@@ -13,6 +13,6 @@ export default function SportsPerformancePage() {
           </h2>
         </div>
       </TicketSection>
-    </TicketOpsShell>
+    </div>
   );
 }
