@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { money } from "@/app/(admin)/tickets/components/ticketApiHelpers";
@@ -32,15 +32,6 @@ export default function LiveRiskReportPage({ mode }: { mode: RiskReportMode }) {
 
   const selectedSport = sports.find((sport) => sport.name === filters.sport) ?? null;
   const marketOptions = selectedSport?.markets ?? [];
-
-  const totals = useMemo(
-    () => ({
-      stakes: rows.reduce((sum, row) => sum + row.stake, 0),
-      winnings: rows.reduce((sum, row) => sum + row.winnings, 0),
-      activeMarkets: rows.filter((row) => row.marketStatus === 1).length,
-    }),
-    [rows]
-  );
 
   useEffect(() => {
     let mounted = true;
@@ -103,34 +94,10 @@ export default function LiveRiskReportPage({ mode }: { mode: RiskReportMode }) {
   }
 
   const title = mode === "liability" ? "Liability" : "Profitability";
-  const intro =
-    mode === "liability"
-      ? "Review live risk exposure and disable active fixture markets directly from the report, matching the Nuxt liability workflow."
-      : "Review live profitability output using the same risk filters and endpoint contract as the Nuxt profitability report.";
 
   return (
     <div className="space-y-6 p-4">
       <PageBreadcrumb pageTitle={title} />
-
-      <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-950">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <h1 className="text-xl font-semibold text-gray-900 dark:text-white">{title}</h1>
-            <p className="mt-2 max-w-4xl text-sm leading-6 text-gray-600 dark:text-gray-400">
-              {intro}
-            </p>
-          </div>
-          <div className="grid gap-3 text-sm sm:grid-cols-3">
-            <MetricCard label="Rows" value={String(rows.length)} />
-            <MetricCard label="Stake" value={money(totals.stakes)} />
-            <MetricCard
-              label={mode === "liability" ? "Potential Winnings" : "Potential Winnings"}
-              value={money(totals.winnings)}
-              detail={mode === "liability" ? `${totals.activeMarkets} active markets` : undefined}
-            />
-          </div>
-        </div>
-      </section>
 
       <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-950">
         <form
@@ -294,26 +261,6 @@ export default function LiveRiskReportPage({ mode }: { mode: RiskReportMode }) {
           </table>
         </div>
       </section>
-    </div>
-  );
-}
-
-function MetricCard({
-  label,
-  value,
-  detail,
-}: {
-  label: string;
-  value: string;
-  detail?: string;
-}) {
-  return (
-    <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-800 dark:bg-gray-900">
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-        {label}
-      </p>
-      <p className="mt-1 text-lg font-semibold text-gray-900 dark:text-white">{value}</p>
-      {detail ? <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{detail}</p> : null}
     </div>
   );
 }
