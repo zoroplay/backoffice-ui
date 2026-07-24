@@ -131,10 +131,7 @@ function BonusCampaignsPage() {
           </div>
 
           <TabsContent value="campaigns" className="m-0 space-y-4 p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                Manage campaign names, bonus codes, active windows, and linked bonus definitions.
-              </p>
+            <div className="flex justify-end">
               <Button
                 variant="outline"
                 size="sm"

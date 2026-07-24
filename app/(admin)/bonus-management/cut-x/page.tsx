@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { PencilLine, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -44,17 +44,6 @@ function CutXPage() {
   const [activeId, setActiveId] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState<CutXBonusFormValue>(defaultCutXBonusForm);
-
-  const metrics = useMemo(() => {
-    const maxPayable = bonuses.reduce((current, bonus) => Math.max(current, bonus.maxPayable), 0);
-    const highestOdds = bonuses.reduce((current, bonus) => Math.max(current, bonus.minTotalOdds), 0);
-
-    return {
-      rules: bonuses.length,
-      maxPayable,
-      highestOdds,
-    };
-  }, [bonuses]);
 
   async function loadBonuses() {
     setLoading(true);
@@ -140,42 +129,17 @@ function CutXPage() {
     <div className="space-y-6 p-4">
       <PageBreadcrumb pageTitle="CUT (X) Bonus Manager" />
 
-      <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-900">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h1 className="text-xl font-semibold text-gray-900 dark:text-white">
-              CUT (X) Bonus Manager
-            </h1>
-            <p className="mt-2 max-w-4xl text-sm leading-6 text-gray-600 dark:text-gray-400">
-              Configure Cut X rules using the same live bonus settings endpoints as the Nuxt
-              backoffice.
-            </p>
-          </div>
-          <Button startIcon={<Plus className="h-4 w-4" />} onClick={openCreateModal}>
-            Add New
-          </Button>
-        </div>
-
-        <div className="mt-5 grid gap-4 md:grid-cols-4">
-          <MetricCard label="Rules" value={String(metrics.rules)} detail="Configured rules" />
-          <MetricCard label="Max Payable" value={money(metrics.maxPayable)} detail="Highest payout cap" />
-          <MetricCard
-            label="Highest Odds"
-            value={metrics.highestOdds ? metrics.highestOdds.toFixed(2) : "0.00"}
-            detail="Largest minimum total odds"
-          />
-          <MetricCard label="Workflow" value="Live" detail="Add, edit, delete" />
-        </div>
-      </section>
+      <div className="flex justify-end">
+        <Button startIcon={<Plus className="h-4 w-4" />} onClick={openCreateModal}>
+          Add New
+        </Button>
+      </div>
 
       <section className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900">
         <div className="border-b border-gray-200 px-5 py-4 dark:border-gray-800">
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">
             Cut (X) Bonus List
           </h2>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            The list, add form, edit flow, and delete action now use the Nuxt bonus endpoints.
-          </p>
         </div>
 
         <div className="overflow-x-auto p-5">
@@ -359,24 +323,6 @@ function CutXPage() {
           </ModalFooter>
         </form>
       </Modal>
-    </div>
-  );
-}
-
-function MetricCard({
-  label,
-  value,
-  detail,
-}: {
-  label: string;
-  value: string;
-  detail: string;
-}) {
-  return (
-    <div className="rounded-lg border border-gray-200 p-4 dark:border-gray-800">
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">{label}</p>
-      <p className="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">{value}</p>
-      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{detail}</p>
     </div>
   );
 }

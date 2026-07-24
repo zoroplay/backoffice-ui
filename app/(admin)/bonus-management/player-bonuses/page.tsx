@@ -174,33 +174,26 @@ function PlayerBonusesPage() {
     <div className="space-y-6 p-4">
       <PageBreadcrumb pageTitle="Bonus Manager" />
 
-      <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-900">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">List</h2>
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              Manage bonus definitions with the live bonus admin endpoints.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!bonuses.length}
-              startIcon={<Download className="h-4 w-4" />}
-              onClick={() => downloadBonusesCsv(bonuses)}
-            >
-              Export CSV
-            </Button>
-            <Button startIcon={<Plus className="h-4 w-4" />} onClick={openCreateModal}>
-              Add New
-            </Button>
-          </div>
-        </div>
-      </section>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!bonuses.length}
+          startIcon={<Download className="h-4 w-4" />}
+          onClick={() => downloadBonusesCsv(bonuses)}
+        >
+          Export CSV
+        </Button>
+        <Button startIcon={<Plus className="h-4 w-4" />} onClick={openCreateModal}>
+          Add New
+        </Button>
+      </div>
 
       <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-900">
-        <div className="overflow-x-auto">
+        <div className="border-b border-gray-200 pb-4 dark:border-gray-800">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">List</h2>
+        </div>
+        <div className="overflow-x-auto pt-5">
           <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
             <thead>
               <tr>
