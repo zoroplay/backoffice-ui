@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Calendar, Eye, Search, Wallet, X } from "lucide-react";
 
@@ -86,6 +86,17 @@ type BonusCommissionRow = {
   turnoverCommissions: number;
 };
 
+type WeeklyOverview = {
+  currentWeek: string;
+  totalWeeks: string;
+  month: string;
+  tickets: number;
+  played: number;
+  won: number;
+  net: number;
+  commission: number;
+};
+
 const providers: { value: Provider; label: string }[] = [
   { value: "sports", label: "Sport" },
   { value: "casino", label: "Casino" },
@@ -106,6 +117,10 @@ function clientId() {
   return process.env.NEXT_PUBLIC_CLIENT_ID ?? "";
 }
 
+function todayString() {
+  return new Date().toISOString().slice(0, 10);
+}
+
 function money(value: number) {
   return `NGN ${value.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 }
@@ -117,6 +132,11 @@ function asRecord(value: unknown): Record<string, any> {
 function toNumber(value: unknown, fallback = 0) {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function maybeRecord(value: unknown) {
+  const record = asRecord(value);
+  return Object.keys(record).length ? record : null;
 }
 
 function selectedCommissionType(agentType: AgentType, commissionType: AgentCommissionType) {
@@ -286,24 +306,18 @@ function WeeklyCommissions({ onProfile }: { onProfile: (profileId: number | null
   const [provider, setProvider] = useState<Provider>("sports");
   const [agentType, setAgentType] = useState<AgentType>("agent");
   const [agentCommissionType, setAgentCommissionType] = useState<AgentCommissionType>("ggr_commissions");
-  const [from, setFrom] = useState("2026-07-21");
-  const [to, setTo] = useState("2026-07-27");
+  const [from, setFrom] = useState(todayString());
+  const [to, setTo] = useState(todayString());
   const [rows, setRows] = useState<WeeklyCommissionRow[]>([]);
   const [pagination, setPagination] = useState<Pagination>(emptyPagination);
   const [loading, setLoading] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Array<number | string>>([]);
+  const [overview, setOverview] = useState<WeeklyOverview | null>(null);
   const commissionType = selectedCommissionType(agentType, agentCommissionType);
 
   const validPayableRows = rows.filter((row) => !row.isPaid && hasValidCommissionId(row));
   const allSelected = validPayableRows.length > 0 && validPayableRows.every((row) => selectedIds.includes(row.userId));
   const selectedRows = rows.filter((row) => selectedIds.includes(row.userId));
-  const overview = rows.reduce((sum, row) => ({
-    tickets: sum.tickets + row.totalTickets,
-    played: sum.played + row.totalSales,
-    won: sum.won + row.totalWon,
-    net: sum.net + row.net,
-    commission: sum.commission + row.commission,
-  }), { tickets: 0, played: 0, won: 0, net: 0, commission: 0 });
 
   async function calculate(page = 1) {
     setLoading(true);
@@ -318,6 +332,19 @@ function WeeklyCommissions({ onProfile }: { onProfile: (profileId: number | null
       toast.error(response.error || body.message || "An error occured");
       return;
     }
+
+    const currentWeek = maybeRecord(data.current_week);
+    const currentMonth = maybeRecord(data.current_month);
+    setOverview(currentWeek ? {
+      currentWeek: String(currentWeek.current_week ?? "-"),
+      totalWeeks: String(currentWeek.total_weeks ?? "-"),
+      month: String(currentMonth?.month ?? ""),
+      tickets: toNumber(currentWeek.no_of_tickets),
+      played: toNumber(currentWeek.played),
+      won: toNumber(currentWeek.won),
+      net: toNumber(currentWeek.net),
+      commission: toNumber(currentWeek.commission),
+    } : null);
 
     const mapped = getCommissionItems(data).map(normalizeWeeklyAgent);
     setRows(mapped);
@@ -379,13 +406,10 @@ function WeeklyCommissions({ onProfile }: { onProfile: (profileId: number | null
               {loading ? "Searching" : "Search"}
             </button>
           </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
-            Calls `POST /commission/{clientId()}/{commissionEndpoint(commissionType)}?page=1`; payout uses `POST /commission/{clientId()}/{payoutEndpoint(commissionType)}`.
-          </p>
         </form>
       </section>
 
-      <CommissionOverview rows={rows} overview={overview} />
+      <CommissionOverview overview={overview} />
 
       <section className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
         <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-800">
@@ -430,8 +454,8 @@ function WeeklyCommissions({ onProfile }: { onProfile: (profileId: number | null
   );
 }
 
-function CommissionOverview({ rows, overview }: { rows: WeeklyCommissionRow[]; overview: { tickets: number; played: number; won: number; net: number; commission: number } }) {
-  if (!rows.length) return null;
+function CommissionOverview({ overview }: { overview: WeeklyOverview | null }) {
+  if (!overview) return null;
   return (
     <section className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
       <div className="border-b border-gray-200 px-5 py-4 dark:border-gray-800">
@@ -444,7 +468,7 @@ function CommissionOverview({ rows, overview }: { rows: WeeklyCommissionRow[]; o
           </thead>
           <tbody className="divide-y divide-gray-100 dark:divide-gray-900">
             <tr>
-              <td className="px-4 py-3 text-gray-700 dark:text-gray-300">Week</td>
+              <td className="px-4 py-3 text-gray-700 dark:text-gray-300">Week: {overview.currentWeek}/{overview.totalWeeks}</td>
               <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{overview.tickets.toLocaleString()}</td>
               <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{money(overview.played)}</td>
               <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{money(overview.won)}</td>
@@ -454,8 +478,14 @@ function CommissionOverview({ rows, overview }: { rows: WeeklyCommissionRow[]; o
               <td className="px-4 py-3"><button type="button" className="h-8 rounded-md bg-brand-500 px-3 text-xs font-medium text-white">Pay</button></td>
             </tr>
             <tr>
-              <td className="px-4 py-3 text-gray-700 dark:text-gray-300">Month</td>
-              <td colSpan={7} className="px-4 py-3 text-gray-400">Monthly summary row preserved from Nuxt.</td>
+              <td className="px-4 py-3 text-gray-700 dark:text-gray-300">Month: {overview.month}</td>
+              <td className="px-4 py-3" />
+              <td className="px-4 py-3" />
+              <td className="px-4 py-3" />
+              <td className="px-4 py-3" />
+              <td className="px-4 py-3" />
+              <td className="px-4 py-3" />
+              <td className="px-4 py-3" />
             </tr>
           </tbody>
         </table>
@@ -467,12 +497,12 @@ function CommissionOverview({ rows, overview }: { rows: WeeklyCommissionRow[]; o
 function PaidCommissions({ onProfile }: { onProfile: (profileId: number | null) => void }) {
   const [provider, setProvider] = useState<Provider>("sports");
   const [agentType, setAgentType] = useState<AgentType>("agent");
-  const [from, setFrom] = useState("2026-07-21");
-  const [to, setTo] = useState("2026-07-27");
+  const [from, setFrom] = useState(todayString());
+  const [to, setTo] = useState(todayString());
   const [rows, setRows] = useState<PaidCommissionRow[]>([]);
   const [pagination, setPagination] = useState<Pagination>(emptyPagination);
   const [loading, setLoading] = useState(false);
-  const totals = useMemo(() => rows.reduce((sum, row) => ({ stake: sum.stake + row.totalStake, won: sum.won + row.totalWon, net: sum.net + row.net, commission: sum.commission + row.commission }), { stake: 0, won: 0, net: 0, commission: 0 }), [rows]);
+  const [totals, setTotals] = useState({ stake: 0, won: 0, net: 0, commission: 0 });
 
   async function calculate(page = 1) {
     setLoading(true);
@@ -490,6 +520,12 @@ function PaidCommissions({ onProfile }: { onProfile: (profileId: number | null) 
     const items = Array.isArray(data.items) ? data.items : [];
     const mapped = items.map(normalizePaidAgent);
     setRows(mapped);
+    setTotals({
+      stake: toNumber(data.totalStake),
+      won: mapped.reduce((sum, row) => sum + row.totalWon, 0),
+      net: toNumber(data.totalNet),
+      commission: toNumber(data.commission),
+    });
     setPagination(paginationFrom(data.pagination ? { pagination: data.pagination } : data, page, mapped.length));
   }
 
@@ -507,9 +543,6 @@ function PaidCommissions({ onProfile }: { onProfile: (profileId: number | null) 
             <DateInput value={to} onChange={setTo} />
             <button type="submit" disabled={loading} className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-info-500 px-4 text-sm font-medium text-white hover:bg-info-600 disabled:opacity-60"><Search size={16} />{loading ? "Searching" : "Search"}</button>
           </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
-            Calls `GET /commission/{clientId()}/paid?page=1&from={from}&to={to}&provider={provider}`.
-          </p>
         </form>
       </section>
 
@@ -629,9 +662,6 @@ function BonusCommissions() {
             </select>
             <button type="submit" disabled={loading} className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-info-500 px-4 text-sm font-medium text-white hover:bg-info-600 disabled:opacity-60"><Search size={16} />{loading ? "Searching" : "Search"}</button>
           </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
-            Loads periods from `GET /api/power-bonus/get-dates`, searches `GET /api/admin/power-bonus?page=1&from={from}&to={to}`, and pays with `POST /api/admin/power-bonus`.
-          </p>
         </form>
       </section>
 
@@ -682,7 +712,7 @@ function DateInput({ value, onChange }: { value: string; onChange: (value: strin
   return (
     <label className="relative block">
       <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-      <input value={value} onChange={(event) => onChange(event.target.value)} className="h-10 w-full rounded-md border border-gray-300 pl-9 pr-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
+      <input type="date" value={value} onChange={(event) => onChange(event.target.value)} className="h-10 w-full rounded-md border border-gray-300 pl-9 pr-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
     </label>
   );
 }
