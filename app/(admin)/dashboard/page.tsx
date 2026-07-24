@@ -441,29 +441,35 @@ function DashboardPage() {
     }
   }, []);
 
-  const loadStaticData = useCallback(async () => {
-    setBootLoading(true);
-
+  const loadRealtimePanels = useCallback(async () => {
     try {
-      const [statistics, realtimeSnapshot, financialSnapshot, balanceSnapshot] =
+      const [realtimeSnapshot, financialSnapshot, balanceSnapshot] =
         await Promise.all([
-          fetchDashboardStatistics(),
           fetchDashboardRealtime(),
           fetchDashboardFinancial(),
           fetchDashboardPlayerBalances(),
         ]);
 
-      setChartPoints(statistics.chartPoints);
-      setChartSeries(statistics.chartSeries);
       setRealtime((current) => ({ ...current, ...realtimeSnapshot }));
       setFinancial(financialSnapshot);
       setBalances(balanceSnapshot);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to load dashboard panels.");
+    }
+  }, []);
+
+  const loadStaticData = useCallback(async () => {
+    setBootLoading(true);
+
+    try {
+      const statistics = await fetchDashboardStatistics();
+      setChartPoints(statistics.chartPoints);
+      setChartSeries(statistics.chartSeries);
+      await loadRealtimePanels();
     } finally {
       setBootLoading(false);
     }
-  }, []);
+  }, [loadRealtimePanels]);
 
   useEffect(() => {
     void Promise.all([loadStaticData(), loadFilterData(state.filter)]);
@@ -530,11 +536,13 @@ function DashboardPage() {
 
           <div className="w-full md:w-auto">
             <FilterActions
-              onSearch={() => void loadFilterData(state.filter)}
+              onSearch={() =>
+                void Promise.all([loadFilterData(state.filter), loadRealtimePanels()])
+              }
               onClear={() => {
                 const next = defaultState();
                 setState(next);
-                void loadFilterData(next.filter);
+                void Promise.all([loadFilterData(next.filter), loadRealtimePanels()]);
               }}
               isLoading={loading}
             />
