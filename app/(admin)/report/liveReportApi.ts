@@ -469,14 +469,9 @@ export async function fetchNetworkSales(filter: NetworkSalesApiFilter) {
 }
 
 export async function fetchTaxReport(page: number, filter: TaxApiFilter) {
-  const payload = {
-    ...filter,
-    product_type: filter.client_type,
-  };
-
   const response = await POSTREQUEST<unknown>(
     `/bets/reporting/${encodeURIComponent(clientId())}/tax-report?page=${page}`,
-    payload
+    filter
   );
   if (!response.ok || responseFailed(response.data)) {
     throw new Error(response.error ?? responseMessage(response.data, "Unable to load tax report"));

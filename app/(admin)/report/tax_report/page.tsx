@@ -2,6 +2,8 @@
 
 import type { ReactNode } from "react";
 import { useState } from "react";
+import { toast } from "sonner";
+import { Download } from "lucide-react";
 
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Button from "@/components/ui/button/Button";
@@ -27,6 +29,92 @@ function emptySummary(): TaxSummary {
     taxOnStake: 0,
     taxOnWinnings: 0,
   };
+}
+
+function escapeCsv(value: string | number) {
+  return `"${String(value).replace(/"/g, '""')}"`;
+}
+
+function exportSummaryRow(
+  filters: ReturnType<typeof defaultTaxFilter>,
+  summary: TaxSummary,
+  hasSummary: boolean,
+) {
+  if (!hasSummary) {
+    toast.error("No record found");
+    return;
+  }
+
+  const header = [
+    "Period",
+    "Return Before Tax",
+    "Return After Tax",
+    "Tax On Stake",
+    "Tax On Winnings",
+  ];
+  const body = [[
+    `${filters.from} - ${filters.to}`,
+    money(summary.totalStake),
+    money(summary.stakeAfterTax),
+    money(summary.taxOnStake),
+    money(summary.taxOnWinnings),
+  ]];
+
+  const csv = [header, ...body]
+    .map((line) => line.map((value) => escapeCsv(value)).join(","))
+    .join("\n");
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "tax_report_summary.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportResultRows(rows: TaxRow[]) {
+  if (!rows.length) {
+    toast.error("No record found");
+    return;
+  }
+
+  const header = [
+    "Customer",
+    "Betslip ID",
+    "Punter Amt",
+    "Stake Amt",
+    "Excise Amt",
+    "Odds",
+    "Type",
+    "Date",
+    "Pot. Winnings",
+    "WTH Tax",
+  ];
+  const body = rows.map((row) => [
+    row.username,
+    row.betslipId,
+    money(row.stake),
+    money(row.stakeAfterTax),
+    money(row.taxOnStake),
+    row.totalOdd,
+    "Normal",
+    displayDate(row.created, true),
+    money(row.possibleWin),
+    money(row.taxOnWinning),
+  ]);
+
+  const csv = [header, ...body]
+    .map((line) => line.map((value) => escapeCsv(value)).join(","))
+    .join("\n");
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "tax_report_results.csv";
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 function TaxReportPage() {
@@ -79,7 +167,7 @@ function TaxReportPage() {
             void loadReport(1);
           }}
         >
-          <div className="grid gap-3 md:grid-cols-4">
+          <div className="grid gap-3 md:grid-cols-5">
             <select
               value={filters.period}
               onChange={(event) => {
@@ -121,6 +209,10 @@ function TaxReportPage() {
               <option value="mobile">Mobile</option>
               <option value="cashier">Cashier</option>
             </select>
+
+            <select className={inputClassName}>
+              <option value="">State</option>
+            </select>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -141,7 +233,19 @@ function TaxReportPage() {
         </form>
       </section>
 
-      <ReportTableCard title="Summary">
+      <ReportTableCard
+        title="Summary"
+        actions={
+          <button
+            type="button"
+            onClick={() => exportSummaryRow(filters, summary, hasSummary)}
+            className="inline-flex items-center gap-2 rounded-md border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-900"
+          >
+            <Download size={14} />
+            Excel export
+          </button>
+        }
+      >
         <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
           <thead className="bg-gray-50 dark:bg-gray-900">
             <tr>
@@ -187,7 +291,19 @@ function TaxReportPage() {
         </table>
       </ReportTableCard>
 
-      <ReportTableCard title="Results">
+      <ReportTableCard
+        title="Results"
+        actions={
+          <button
+            type="button"
+            onClick={() => exportResultRows(rows)}
+            className="inline-flex items-center gap-2 rounded-md border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-900"
+          >
+            <Download size={14} />
+            Excel export
+          </button>
+        }
+      >
         <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
           <thead className="bg-gray-50 dark:bg-gray-900">
             <tr>
@@ -244,7 +360,7 @@ function TaxReportPage() {
           </tbody>
         </table>
 
-        {paging && rows.length > 0 ? (
+        {rows.length > 0 ? (
           <PaginationControls pagination={pagination} loading={loading} onPage={(page) => void loadReport(page)} />
         ) : null}
       </ReportTableCard>
@@ -252,11 +368,20 @@ function TaxReportPage() {
   );
 }
 
-function ReportTableCard({ title, children }: { title: string; children: ReactNode }) {
+function ReportTableCard({
+  title,
+  actions,
+  children,
+}: {
+  title: string;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <section className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
-      <div className="border-b border-gray-200 px-5 py-4 dark:border-gray-800">
+      <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-800">
         <h2 className="text-base font-semibold text-gray-900 dark:text-white">{title}</h2>
+        {actions}
       </div>
       <div className="overflow-x-auto">{children}</div>
     </section>

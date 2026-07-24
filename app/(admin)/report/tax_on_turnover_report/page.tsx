@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Search, X } from "lucide-react";
+import { Download, Search, X } from "lucide-react";
 
 import { ReportPageShell } from "../components/ReportPageShell";
 import { POSTREQUEST } from "@/utils/base_request";
@@ -97,6 +97,66 @@ function mapResult(value: unknown, index: number): TaxResult {
   };
 }
 
+function escapeCsv(value: string | number) {
+  return `"${String(value).replace(/"/g, '""')}"`;
+}
+
+function exportSummary(summary: TaxSummary | null) {
+  if (!summary) {
+    toast.error("No record found");
+    return;
+  }
+
+  const header = ["Month", "Return Before Tax", "Return After Tax", "Tax Amount", "Tax %"];
+  const body = [[
+    `${displayMonth(summary.month)} ${summary.year}`,
+    money(summary.turnover),
+    money(summary.turnover),
+    "NGN 0.00",
+    "0%",
+  ]];
+
+  const csv = [header, ...body]
+    .map((line) => line.map((value) => escapeCsv(value)).join(","))
+    .join("\n");
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "tax_on_turnover_summary.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportResults(results: TaxResult[]) {
+  if (!results.length) {
+    toast.error("No record found");
+    return;
+  }
+
+  const header = ["Month", "Return Before Tax", "Return After Tax", "Tax Amount", "Tax %"];
+  const body = results.map((result) => [
+    result.date,
+    money(result.turnover),
+    money(result.turnover),
+    "NGN 0.00",
+    "0%",
+  ]);
+
+  const csv = [header, ...body]
+    .map((line) => line.map((value) => escapeCsv(value)).join(","))
+    .join("\n");
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "tax_on_turnover_results.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 export default function TaxOnTurnoverReportPage() {
   const [filters, setFilters] = useState<FilterState>(defaultFilters);
   const [paging, setPaging] = useState(true);
@@ -106,7 +166,7 @@ export default function TaxOnTurnoverReportPage() {
 
   async function search() {
     setLoading(true);
-    const response = await POSTREQUEST<any>(
+    const response = await POSTREQUEST<unknown>(
       "/api/admin/reporting/get-tax-on-turnover-report",
       filters
     );
@@ -216,15 +276,10 @@ export default function TaxOnTurnoverReportPage() {
               Clear all filters
             </button>
           </div>
-
-          <div className="rounded-md bg-gray-50 px-3 py-2 text-xs text-gray-600 dark:bg-white/[0.03] dark:text-gray-400">
-            POST /api/admin/reporting/get-tax-on-turnover-report with month,
-            year, and product_type.
-          </div>
         </form>
       </section>
 
-      <ReportTableSection title="Summary" loading={loading} empty={!summary} colSpan={5}>
+      <ReportTableSection title="Summary" loading={loading} empty={!summary} colSpan={5} onExport={() => exportSummary(summary)}>
         {summary ? (
           <tr>
             <td className="whitespace-nowrap px-4 py-3 text-gray-700 dark:text-gray-300">
@@ -246,7 +301,7 @@ export default function TaxOnTurnoverReportPage() {
         ) : null}
       </ReportTableSection>
 
-      <ReportTableSection title="Results" loading={loading} empty={!results.length} colSpan={5}>
+      <ReportTableSection title="Results" loading={loading} empty={!results.length} colSpan={5} onExport={() => exportResults(results)}>
         {results.map((result) => (
           <tr key={result.id}>
             <td className="whitespace-nowrap px-4 py-3 font-medium text-brand-600 dark:text-brand-300">
@@ -284,6 +339,7 @@ function ReportTableSection({
   loading: boolean;
   empty: boolean;
   colSpan: number;
+  onExport: () => void;
   children: ReactNode;
 }) {
   return (
@@ -292,9 +348,14 @@ function ReportTableSection({
         <h2 className="text-base font-semibold text-gray-900 dark:text-white">
           {title}
         </h2>
-        <span className="rounded-md border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-600 dark:border-gray-800 dark:text-gray-300">
+        <button
+          type="button"
+          onClick={onExport}
+          className="inline-flex items-center gap-2 rounded-md border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-900"
+        >
+          <Download size={14} />
           Excel export
-        </span>
+        </button>
       </div>
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
