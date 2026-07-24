@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import { GETREQUEST, POSTREQUEST } from "@/utils/base_request";
 import { withAuth } from "@/utils/withAuth";
 
 import {
   BankingMetrics,
-  BankingPageShell,
   BankingSection,
   money,
 } from "../../components/BankingPageShell";
@@ -202,10 +202,8 @@ function DeductionsPage() {
   }
 
   return (
-    <BankingPageShell
-      title="Deductions"
-      description="Manage the live deductions list, filters, and create form used by the Nuxt cashflow workflow."
-    >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Deductions" />
       <CashflowNav activeHref="/banking/cashflow/deductions" />
       <BankingMetrics metrics={metrics} />
 
@@ -351,7 +349,7 @@ function DeductionsPage() {
           </form>
         </BankingSection>
       </div>
-    </BankingPageShell>
+    </div>
   );
 }
 

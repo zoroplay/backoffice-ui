@@ -4,9 +4,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import {
   BankingMetrics,
-  BankingPageShell,
   BankingSection,
   BankingTable,
   money,
@@ -178,10 +178,8 @@ function OperationBalanceTransferPage() {
   }, [form.amount]);
 
   return (
-    <BankingPageShell
-      title="Operations Account & Transfers"
-      description="Review operations balance history and submit manual balance updates using the same Nuxt-backed report and update endpoints."
-    >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Operations Account & Transfers" />
       <BankingMetrics metrics={metrics} />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr),420px]">
         <BankingSection title="Balance History">
@@ -272,7 +270,7 @@ function OperationBalanceTransferPage() {
           </form>
         </BankingSection>
       </div>
-    </BankingPageShell>
+    </div>
   );
 }
 

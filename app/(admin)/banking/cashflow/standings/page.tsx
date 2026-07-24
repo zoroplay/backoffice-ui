@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import { POSTREQUEST } from "@/utils/base_request";
 import { withAuth } from "@/utils/withAuth";
 
 import {
   BankingMetrics,
-  BankingPageShell,
   BankingSection,
 } from "../../components/BankingPageShell";
 
@@ -186,10 +186,8 @@ function StandingsPage() {
   }, []);
 
   return (
-    <BankingPageShell
-      title="Standings"
-      description="Use the live retail branch list behind the Nuxt standings sheet and preserve its request-style branch rows."
-    >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Standings" />
       <CashflowNav activeHref="/banking/cashflow/standings" />
       <BankingMetrics metrics={metrics} />
 
@@ -320,7 +318,7 @@ function StandingsPage() {
           </table>
         </div>
       </BankingSection>
-    </BankingPageShell>
+    </div>
   );
 }
 

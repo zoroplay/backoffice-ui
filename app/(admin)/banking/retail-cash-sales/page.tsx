@@ -6,12 +6,12 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 
 import { money } from "@/app/(admin)/tickets/components/ticketApiHelpers";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Button from "@/components/ui/button/Button";
 import { withAuth } from "@/utils/withAuth";
 
 import {
   BankingMetrics,
-  BankingPageShell,
   BankingSection,
 } from "../components/BankingPageShell";
 import {
@@ -118,10 +118,8 @@ function RetailCashSalesPage() {
   }
 
   return (
-    <BankingPageShell
-      title="Retail Cash Transactions"
-      description="Browse the live branch and cashier cashbook report used by the Nuxt retail cash transactions route, backed by the cashbook endpoints instead of seeded table data."
-    >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Retail Cash Transactions" />
       <BankingMetrics metrics={metrics} />
 
       <BankingSection title="Filters">
@@ -181,10 +179,7 @@ function RetailCashSalesPage() {
         </form>
       </BankingSection>
 
-      <BankingSection
-        title="Results"
-        description={`Calls GET /shop/cashbook/report?from=${filters.from}&to=${filters.to} and expands rows with GET /shop/cashbook/{agent_id}/cashiers/report using the same range.`}
-      >
+      <BankingSection title="Results">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
             <thead className="bg-gray-50 dark:bg-gray-900">
@@ -249,7 +244,7 @@ function RetailCashSalesPage() {
           </table>
         </div>
       </BankingSection>
-    </BankingPageShell>
+    </div>
   );
 }
 

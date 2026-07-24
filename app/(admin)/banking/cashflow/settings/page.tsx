@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Button from "@/components/ui/button/Button";
 import {
   Modal,
@@ -16,7 +17,6 @@ import { withAuth } from "@/utils/withAuth";
 
 import {
   BankingMetrics,
-  BankingPageShell,
   BankingSection,
   money,
 } from "../../components/BankingPageShell";
@@ -231,10 +231,8 @@ function CashflowSettingsPage() {
   }
 
   return (
-    <BankingPageShell
-      title="Cashflow Settings"
-      description="Manage the live expense type and expense category lists used by cashflow expense workflows."
-    >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Cashflow Settings" />
       <section className="flex justify-end">
         <Button
           type="button"
@@ -250,10 +248,7 @@ function CashflowSettingsPage() {
       <BankingMetrics metrics={metrics} />
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <BankingSection
-          title="Expense Type"
-          description="Live list from /api/expenses/types with the create flow from the Nuxt settings page."
-        >
+        <BankingSection title="Expense Type">
           <div className="mb-4 flex justify-end">
             <Button
               type="button"
@@ -278,10 +273,7 @@ function CashflowSettingsPage() {
           />
         </BankingSection>
 
-        <BankingSection
-          title="Expense Category"
-          description="Live list from /api/expenses/categories with the create flow from the Nuxt settings page."
-        >
+        <BankingSection title="Expense Category">
           <div className="mb-4 flex justify-end">
             <Button
               type="button"
@@ -406,7 +398,7 @@ function CashflowSettingsPage() {
           </Button>
         </ModalFooter>
       </Modal>
-    </BankingPageShell>
+    </div>
   );
 }
 
