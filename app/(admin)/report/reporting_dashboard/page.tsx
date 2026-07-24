@@ -1,4 +1,5 @@
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
+import { withAuth } from "@/utils/withAuth";
 
 const panels = [
   "Financial Overview",
@@ -9,7 +10,7 @@ const panels = [
   "FTDS vs Conversions",
 ] as const;
 
-export default function ReportingDashboardPage() {
+function ReportingDashboardPage() {
   return (
     <div className="space-y-6 p-4">
       <PageBreadcrumb pageTitle="Reporting Dashboard" />
@@ -33,3 +34,5 @@ export default function ReportingDashboardPage() {
     </div>
   );
 }
+
+export default withAuth(ReportingDashboardPage);

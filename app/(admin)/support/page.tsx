@@ -1,6 +1,7 @@
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
+import { withAuth } from "@/utils/withAuth";
 
-export default function SupportPage() {
+function SupportPage() {
   return (
     <div className="space-y-6 p-4">
       <PageBreadcrumb pageTitle="Online Help" />
@@ -13,3 +14,5 @@ export default function SupportPage() {
     </div>
   );
 }
+
+export default withAuth(SupportPage);

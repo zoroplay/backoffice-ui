@@ -1,8 +1,9 @@
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
+import { withAuth } from "@/utils/withAuth";
 
 import { TicketSection } from "../components/TicketOpsShell";
 
-export default function SportsPerformancePage() {
+function SportsPerformancePage() {
   return (
     <div className="space-y-6 p-4">
       <PageBreadcrumb pageTitle="Exposure Monitor" />
@@ -16,3 +17,5 @@ export default function SportsPerformancePage() {
     </div>
   );
 }
+
+export default withAuth(SportsPerformancePage);
