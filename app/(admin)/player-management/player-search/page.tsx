@@ -10,17 +10,12 @@ import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Pagination from "@/components/tables/Pagination";
 import Badge from "@/components/ui/badge/Badge";
 import Button from "@/components/ui/button/Button";
-import { Dropdown } from "@/components/ui/dropdown/Dropdown";
-import { DropdownItem } from "@/components/ui/dropdown/DropdownItem";
 import { emptyPagination, formatDate, money, type Pagination as PaginationMeta } from "@/app/(admin)/tickets/components/ticketApiHelpers";
 import {
   fetchPlayerSearchPage,
   type PlayerSearchRow,
 } from "@/app/(admin)/player-management/playerAccountsApi";
-import {
-  updatePlayerReportStatus,
-  verifyPlayerReportAccount,
-} from "@/app/(admin)/player-management/reportsApi";
+import { PlayerQuickActions } from "@/app/(admin)/player-management/components/PlayerQuickActions";
 import { useSearch } from "@/context/SearchContext";
 import { withAuth } from "@/utils/withAuth";
 
@@ -34,7 +29,6 @@ function PlayerSmartSearchPage() {
     per_page: pageSize,
   });
   const [loading, setLoading] = useState(false);
-  const [actingId, setActingId] = useState("");
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
   const lastKnownLastPage = useRef(1);
 
@@ -88,46 +82,6 @@ function PlayerSmartSearchPage() {
         : [...current, playerId]
     );
   }, []);
-
-  const handleVerify = useCallback(
-    async (player: PlayerSearchRow) => {
-      const confirmed = window.confirm("Verify this account?");
-      if (!confirmed) return;
-
-      setActingId(player.id);
-
-      try {
-        await verifyPlayerReportAccount(player.id);
-        toast.success("Account verified");
-        await loadResults(pagination.current_page, query.trim());
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Unable to verify account");
-      } finally {
-        setActingId("");
-      }
-    },
-    [loadResults, pagination.current_page, query]
-  );
-
-  const handleStatusChange = useCallback(
-    async (player: PlayerSearchRow, status: number, label: string) => {
-      const confirmed = window.confirm(`Are you sure you want to ${label.toLowerCase()} this account?`);
-      if (!confirmed) return;
-
-      setActingId(player.id);
-
-      try {
-        await updatePlayerReportStatus(player.id, status);
-        toast.success("Player status updated");
-        await loadResults(pagination.current_page, query.trim());
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Unable to update player status");
-      } finally {
-        setActingId("");
-      }
-    },
-    [loadResults, pagination.current_page, query]
-  );
 
   const summaryText = useMemo(() => {
     if (loading) return "Loading players...";
@@ -268,11 +222,9 @@ function PlayerSmartSearchPage() {
                           </Badge>
                         </td>
                         <td className="px-4 py-3">
-                          <PlayerSearchActions
+                          <PlayerQuickActions
                             player={player}
-                            acting={actingId === player.id}
-                            onVerify={handleVerify}
-                            onStatusChange={handleStatusChange}
+                            onRefresh={() => loadResults(pagination.current_page, query.trim())}
                           />
                         </td>
                       </tr>
@@ -332,84 +284,6 @@ function PlayerSmartSearchPage() {
           ) : null}
         </div>
       </section>
-    </div>
-  );
-}
-
-function PlayerSearchActions({
-  player,
-  acting,
-  onVerify,
-  onStatusChange,
-}: {
-  player: PlayerSearchRow;
-  acting: boolean;
-  onVerify: (player: PlayerSearchRow) => void;
-  onStatusChange: (player: PlayerSearchRow, status: number, label: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <div className="relative">
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={acting}
-        onClick={() => setOpen((current) => !current)}
-      >
-        <MoreHorizontal className="h-4 w-4" />
-      </Button>
-      <Dropdown isOpen={open} onClose={() => setOpen(false)} className="w-52">
-        <div className="py-2">
-          <DropdownItem
-            tag="a"
-            href={`/player-management/player-info/${encodeURIComponent(player.id)}`}
-            onItemClick={() => setOpen(false)}
-          >
-            View Player
-          </DropdownItem>
-          {!player.verified ? (
-            <DropdownItem
-              onClick={() => {
-                setOpen(false);
-                onVerify(player);
-              }}
-            >
-              Verify Account
-            </DropdownItem>
-          ) : null}
-          {player.statusCode !== 1 ? (
-            <DropdownItem
-              onClick={() => {
-                setOpen(false);
-                onStatusChange(player, 1, "Activate");
-              }}
-            >
-              Activate Account
-            </DropdownItem>
-          ) : null}
-          {player.statusCode === 1 ? (
-            <DropdownItem
-              onClick={() => {
-                setOpen(false);
-                onStatusChange(player, 3, "Freeze");
-              }}
-            >
-              Freeze Account
-            </DropdownItem>
-          ) : null}
-          {player.statusCode === 1 ? (
-            <DropdownItem
-              onClick={() => {
-                setOpen(false);
-                onStatusChange(player, 4, "Terminate");
-              }}
-            >
-              Terminate Account
-            </DropdownItem>
-          ) : null}
-        </div>
-      </Dropdown>
     </div>
   );
 }

@@ -11,8 +11,6 @@ import { withAuth } from "@/utils/withAuth";
 
 import {
   fetchRegistrationReportPage,
-  updatePlayerReportStatus,
-  verifyPlayerReportAccount,
   type RegistrationFilters,
   type RegistrationPeriod,
 } from "../reportsApi";
@@ -167,7 +165,6 @@ function RegistrationReportClient() {
     last_page: 1,
   });
   const [loading, setLoading] = useState(true);
-  const [actingId, setActingId] = useState("");
 
   const totalRegistered = useMemo(() => pagination.total, [pagination.total]);
 
@@ -228,42 +225,6 @@ function RegistrationReportClient() {
     const nextFilters = defaultFilters();
     setFilters(nextFilters);
     await loadReport(1, nextFilters);
-  }
-
-  async function handleVerify(row: (typeof rows)[number]) {
-    const confirmed = window.confirm("Are you sure you want to verify this account?");
-    if (!confirmed) return;
-
-    setActingId(row.id);
-    try {
-      await verifyPlayerReportAccount(row.id);
-      toast.success("Account verified");
-      await loadReport(pagination.current_page, filters);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to verify account");
-    } finally {
-      setActingId("");
-    }
-  }
-
-  async function handleStatusChange(
-    row: (typeof rows)[number],
-    status: number,
-    label: string
-  ) {
-    const confirmed = window.confirm(`Are you sure you want to ${label.toLowerCase()} this account?`);
-    if (!confirmed) return;
-
-    setActingId(row.id);
-    try {
-      await updatePlayerReportStatus(row.id, status);
-      toast.success("Player status updated");
-      await loadReport(pagination.current_page, filters);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to update player status");
-    } finally {
-      setActingId("");
-    }
   }
 
   return (
@@ -351,11 +312,9 @@ function RegistrationReportClient() {
         variant="registration"
         rows={rows}
         loading={loading}
-        actingId={actingId}
         pagination={pagination}
         onPageChange={(page) => void loadReport(page, filters)}
-        onVerify={(row) => void handleVerify(row)}
-        onStatusChange={(row, status, label) => void handleStatusChange(row, status, label)}
+        onRefresh={() => loadReport(pagination.current_page, filters)}
       />
     </div>
   );

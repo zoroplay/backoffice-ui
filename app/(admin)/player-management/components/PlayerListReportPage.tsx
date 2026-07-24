@@ -15,8 +15,6 @@ import {
   fetchCountries,
   fetchPlayerReportPage,
   fetchStates,
-  updatePlayerReportStatus,
-  verifyPlayerReportAccount,
   type CountryOption,
   type PlayerReportFilters,
   type PlayerReportVariant,
@@ -70,7 +68,6 @@ function PlayerListReportPage({ variant }: PlayerListReportPageProps) {
   });
   const [loading, setLoading] = useState(true);
   const [loadingStates, setLoadingStates] = useState(false);
-  const [actingId, setActingId] = useState("");
 
   const currentCountry = useMemo(
     () => countries.find((country) => country.id === filters.country) ?? null,
@@ -185,42 +182,6 @@ function PlayerListReportPage({ variant }: PlayerListReportPageProps) {
     await loadReport(1, nextFilters);
   }
 
-  async function handleVerify(row: (typeof rows)[number]) {
-    const confirmed = window.confirm("Are you sure you want to verify this account?");
-    if (!confirmed) return;
-
-    setActingId(row.id);
-    try {
-      await verifyPlayerReportAccount(row.id);
-      toast.success("Account verified");
-      await loadReport(pagination.current_page, filters);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to verify account");
-    } finally {
-      setActingId("");
-    }
-  }
-
-  async function handleStatusChange(
-    row: (typeof rows)[number],
-    status: number,
-    label: string
-  ) {
-    const confirmed = window.confirm(`Are you sure you want to ${label.toLowerCase()} this account?`);
-    if (!confirmed) return;
-
-    setActingId(row.id);
-    try {
-      await updatePlayerReportStatus(row.id, status);
-      toast.success("Player status updated");
-      await loadReport(pagination.current_page, filters);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to update player status");
-    } finally {
-      setActingId("");
-    }
-  }
-
   return (
     <div className="space-y-6 p-4">
       <PageBreadcrumb pageTitle={config.title} />
@@ -303,11 +264,9 @@ function PlayerListReportPage({ variant }: PlayerListReportPageProps) {
         variant={variant}
         rows={rows}
         loading={loading}
-        actingId={actingId}
         pagination={pagination}
         onPageChange={(page) => void loadReport(page, filters)}
-        onVerify={(row) => void handleVerify(row)}
-        onStatusChange={(row, status, label) => void handleStatusChange(row, status, label)}
+        onRefresh={() => loadReport(pagination.current_page, filters)}
       />
     </div>
   );

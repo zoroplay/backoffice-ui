@@ -1,14 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
-import { MoreHorizontal } from "lucide-react";
 
 import Badge from "@/components/ui/badge/Badge";
 import Button from "@/components/ui/button/Button";
-import { Dropdown } from "@/components/ui/dropdown/Dropdown";
-import { DropdownItem } from "@/components/ui/dropdown/DropdownItem";
 import { formatDate, money, type Pagination } from "@/app/(admin)/tickets/components/ticketApiHelpers";
+import { PlayerQuickActions } from "@/app/(admin)/player-management/components/PlayerQuickActions";
 
 import type { PlayerReportRow, PlayerReportVariant } from "../reportsApi";
 
@@ -16,22 +14,18 @@ type PlayerReportTableProps = {
   variant: PlayerReportVariant;
   rows: PlayerReportRow[];
   loading: boolean;
-  actingId: string;
   pagination: Pagination;
   onPageChange: (page: number) => void;
-  onVerify: (row: PlayerReportRow) => void;
-  onStatusChange: (row: PlayerReportRow, status: number, label: string) => void;
+  onRefresh: () => Promise<void> | void;
 };
 
 export function PlayerReportTable({
   variant,
   rows,
   loading,
-  actingId,
   pagination,
   onPageChange,
-  onVerify,
-  onStatusChange,
+  onRefresh,
 }: PlayerReportTableProps) {
   const headers = useMemo(() => tableHeaders(variant), [variant]);
 
@@ -73,7 +67,7 @@ export function PlayerReportTable({
             ) : (
               rows.map((row) => (
                 <tr key={`${variant}-${row.id}`}>
-                  {renderCells(variant, row, actingId, onVerify, onStatusChange).map((cell, index) => (
+                  {renderCells(variant, row, onRefresh).map((cell, index) => (
                     <td key={`${row.id}-${index}`} className="whitespace-nowrap px-4 py-3 text-gray-700 dark:text-gray-300">
                       {cell}
                     </td>
@@ -232,9 +226,7 @@ function csvRowForVariant(variant: PlayerReportVariant, row: PlayerReportRow) {
 function renderCells(
   variant: PlayerReportVariant,
   row: PlayerReportRow,
-  actingId: string,
-  onVerify: (row: PlayerReportRow) => void,
-  onStatusChange: (row: PlayerReportRow, status: number, label: string) => void
+  onRefresh: () => Promise<void> | void
 ) {
   const usernameCell = (
     <Link
@@ -260,10 +252,8 @@ function renderCells(
       statusBadge(row.statusCode, row.statusLabel),
       <PlayerQuickActions
         key={`${row.id}-actions`}
-        row={row}
-        acting={actingId === row.id}
-        onVerify={onVerify}
-        onStatusChange={onStatusChange}
+        player={row}
+        onRefresh={onRefresh}
       />,
     ];
   }
@@ -280,10 +270,8 @@ function renderCells(
       "-",
       <PlayerQuickActions
         key={`${row.id}-actions`}
-        row={row}
-        acting={actingId === row.id}
-        onVerify={onVerify}
-        onStatusChange={onStatusChange}
+        player={row}
+        onRefresh={onRefresh}
       />,
     ];
   }
@@ -298,10 +286,8 @@ function renderCells(
       "-",
       <PlayerQuickActions
         key={`${row.id}-actions`}
-        row={row}
-        acting={actingId === row.id}
-        onVerify={onVerify}
-        onStatusChange={onStatusChange}
+        player={row}
+        onRefresh={onRefresh}
       />,
     ];
   }
@@ -320,10 +306,8 @@ function renderCells(
     verifiedBadge(row.verified),
     <PlayerQuickActions
       key={`${row.id}-actions`}
-      row={row}
-      acting={actingId === row.id}
-      onVerify={onVerify}
-      onStatusChange={onStatusChange}
+      player={row}
+      onRefresh={onRefresh}
     />,
   ];
 }
@@ -404,90 +388,6 @@ function PaginationBar({
           Next
         </Button>
       </div>
-    </div>
-  );
-}
-
-function PlayerQuickActions({
-  row,
-  acting,
-  onVerify,
-  onStatusChange,
-}: {
-  row: PlayerReportRow;
-  acting: boolean;
-  onVerify: (row: PlayerReportRow) => void;
-  onStatusChange: (row: PlayerReportRow, status: number, label: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <div className="relative">
-      <Button
-        className="dropdown-toggle"
-        variant="outline"
-        size="sm"
-        disabled={acting}
-        // Button does not forward refs, so the dropdown uses its default absolute positioning.
-        onClick={() => setOpen((current) => !current)}
-      >
-        <MoreHorizontal className="h-4 w-4" />
-      </Button>
-      <Dropdown
-        isOpen={open}
-        onClose={() => setOpen(false)}
-        className="w-52"
-      >
-        <div className="py-2">
-          <DropdownItem
-            tag="a"
-            href={`/player-management/player-info/${encodeURIComponent(row.id)}`}
-            onItemClick={() => setOpen(false)}
-          >
-            View Player
-          </DropdownItem>
-          {!row.verified ? (
-            <DropdownItem
-              onClick={() => {
-                setOpen(false);
-                onVerify(row);
-              }}
-            >
-              Verify Account
-            </DropdownItem>
-          ) : null}
-          {row.statusCode !== 1 ? (
-            <DropdownItem
-              onClick={() => {
-                setOpen(false);
-                onStatusChange(row, 1, "Activate");
-              }}
-            >
-              Activate Account
-            </DropdownItem>
-          ) : null}
-          {row.statusCode === 1 ? (
-            <DropdownItem
-              onClick={() => {
-                setOpen(false);
-                onStatusChange(row, 3, "Freeze");
-              }}
-            >
-              Freeze Account
-            </DropdownItem>
-          ) : null}
-          {row.statusCode === 1 ? (
-            <DropdownItem
-              onClick={() => {
-                setOpen(false);
-                onStatusChange(row, 4, "Terminate");
-              }}
-            >
-              Terminate Account
-            </DropdownItem>
-          ) : null}
-        </div>
-      </Dropdown>
     </div>
   );
 }
