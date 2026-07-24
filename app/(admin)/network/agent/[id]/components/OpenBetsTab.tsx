@@ -2,10 +2,20 @@
 
 import Link from "next/link";
 import { Fragment, useState } from "react";
-import { ChevronDown, ChevronRight, Search } from "lucide-react";
+import {
+  Ban,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Pencil,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import type { Agency } from "@/app/(admin)/network/agency-list/columns";
+import EditTicketModal from "@/app/(admin)/tickets/components/EditTicketModal";
 import {
   asRecord,
   BetDetailsPanel,
@@ -19,7 +29,8 @@ import {
   type AnyRecord,
   type Pagination,
 } from "@/app/(admin)/tickets/components/ticketApiHelpers";
-import { POSTREQUEST } from "@/utils/base_request";
+import { GETREQUEST, POSTREQUEST } from "@/utils/base_request";
+import { useAuth } from "@/context/AuthContext";
 
 type Period =
   | "today"
@@ -66,6 +77,17 @@ type AgentOpenBet = {
   totalSelections: number;
   source: string;
   raw: AnyRecord;
+};
+
+type TicketEditSeed = {
+  id: string;
+  stake?: number | string;
+  totalOdd?: string;
+  odds?: number | string;
+  bonus?: number | string;
+  possibleWin?: number | string;
+  winnings?: number | string;
+  pot_winnings?: number | string;
 };
 
 interface OpenBetsTabProps {
@@ -178,7 +200,31 @@ function mapBet(value: unknown, index: number): AgentOpenBet {
   };
 }
 
+function toEditTicketSeed(bet: AgentOpenBet): TicketEditSeed {
+  return {
+    id: bet.id,
+    stake: bet.raw.stake ?? bet.stake,
+    totalOdd: String(bet.raw.totalOdd ?? bet.raw.total_odd ?? bet.totalOdd),
+    odds: bet.raw.odds,
+    bonus: bet.raw.bonus,
+    possibleWin: bet.raw.possibleWin ?? bet.raw.pot_winnings ?? bet.possibleWin,
+    winnings: bet.raw.winnings ?? bet.possibleWin,
+    pot_winnings: bet.raw.pot_winnings ?? bet.possibleWin,
+  };
+}
+
+function toApiDateTime(value: string) {
+  const match = value.match(
+    /^(\d{2})-(\d{2})-(\d{4})\s+(\d{2}):(\d{2})(?::(\d{2}))?$/
+  );
+  if (!match) return value;
+
+  const [, day, month, year, hour, minute] = match;
+  return `${year}-${month}-${day} ${hour}:${minute}`;
+}
+
 export default function OpenBetsTab({ agentId }: OpenBetsTabProps) {
+  const { can, session } = useAuth();
   const [filter, setFilter] = useState<AgentOpenBetFilter>(() => defaultFilter());
   const [rows, setRows] = useState<AgentOpenBet[]>([]);
   const [pagination, setPagination] = useState<Pagination>(emptyPagination);
@@ -186,12 +232,23 @@ export default function OpenBetsTab({ agentId }: OpenBetsTabProps) {
   const [loading, setLoading] = useState(false);
   const [totalTickets, setTotalTickets] = useState(0);
   const [amountPlayed, setAmountPlayed] = useState(0);
+  const [paging, setPaging] = useState(true);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [editingTicket, setEditingTicket] = useState<TicketEditSeed | null>(null);
+
+  const canAct = (permission: string) =>
+    !session?.permissions?.length || can(permission);
 
   async function getResults(page = 1, nextFilter = filter) {
     setLoading(true);
+    const payload = {
+      ...nextFilter,
+      from: toApiDateTime(nextFilter.from),
+      to: toApiDateTime(nextFilter.to),
+    };
     const response = await POSTREQUEST<any>(
       `/admin/retail/${clientId()}/agent/${agentId}/bet-list?page=${page}&limit=100`,
-      nextFilter
+      payload
     );
     setLoading(false);
 
@@ -235,6 +292,45 @@ export default function OpenBetsTab({ agentId }: OpenBetsTabProps) {
     setPagination(emptyPagination);
     setTotalTickets(0);
     setAmountPlayed(0);
+    setPaging(true);
+  }
+
+  async function updateTicket(id: string, status: "lost" | "void" | "won") {
+    if (!window.confirm("Are you sure?")) return;
+
+    setUpdatingId(id);
+    const response = await POSTREQUEST<any>(`/bets/update-bet/${clientId()}`, {
+      betId: id,
+      status,
+      entityType: "bet",
+    });
+    setUpdatingId(null);
+
+    const body = asRecord(response.data);
+    if (!response.ok || body.success === false) {
+      toast.error(response.error || body.message || "An error occured");
+      return;
+    }
+
+    toast.success(body.message || "Ticket updated");
+    await getResults(pagination.current_page);
+  }
+
+  async function deleteTicket(id: string) {
+    if (!window.confirm("You will not be able to recover this item")) return;
+
+    setUpdatingId(id);
+    const response = await GETREQUEST<any>(`api/admin/sport/delete/${id}`);
+    setUpdatingId(null);
+
+    const body = asRecord(response.data);
+    if (!response.ok || body.success === false) {
+      toast.error(response.error || body.message || "An error occured");
+      return;
+    }
+
+    toast.success(body.message || "Item has been removed");
+    setRows((current) => current.filter((row) => row.id !== id));
   }
 
   return (
@@ -298,7 +394,12 @@ export default function OpenBetsTab({ agentId }: OpenBetsTabProps) {
 
         <div className="flex flex-wrap items-center gap-4 text-sm text-gray-700 dark:text-gray-300">
           <label className="inline-flex items-center gap-2">
-            <input type="checkbox" className="h-4 w-4 rounded border-gray-300" />
+            <input
+              type="checkbox"
+              checked={paging}
+              onChange={(event) => setPaging(event.target.checked)}
+              className="h-4 w-4 rounded border-gray-300"
+            />
             Enable Paging
           </label>
           <span>No. of Tickets: {totalTickets.toLocaleString()}</span>
@@ -331,8 +432,9 @@ export default function OpenBetsTab({ agentId }: OpenBetsTabProps) {
                 "Market",
                 "Selection",
                 "Client Type",
+                "",
               ].map((head) => (
-                <th key={head} className="whitespace-nowrap px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">
+                <th key={head || "actions"} className="whitespace-nowrap px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">
                   {head}
                 </th>
               ))}
@@ -364,10 +466,63 @@ export default function OpenBetsTab({ agentId }: OpenBetsTabProps) {
                   <td className="whitespace-nowrap px-4 py-3 text-gray-700 dark:text-gray-300">{bet.markets}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-gray-700 dark:text-gray-300">{bet.totalSelections} Selection(s)</td>
                   <td className="whitespace-nowrap px-4 py-3 text-gray-700 dark:text-gray-300">{bet.source}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex flex-wrap gap-2">
+                      {canAct("Edit ticket") ? (
+                        <button
+                          type="button"
+                          onClick={() => setEditingTicket(toEditTicketSeed(bet))}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-info-500 text-white"
+                        >
+                          <Pencil size={14} />
+                        </button>
+                      ) : null}
+                      {canAct("Delete ticket") ? (
+                        <button
+                          type="button"
+                          disabled={updatingId === bet.id}
+                          onClick={() => void deleteTicket(bet.id)}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-rose-600 text-white disabled:opacity-50"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      ) : null}
+                      {canAct("Cancel Ticket") && Number(bet.raw.status) !== 2 ? (
+                        <button
+                          type="button"
+                          disabled={updatingId === bet.id}
+                          onClick={() => void updateTicket(bet.id, "lost")}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-rose-600 text-white disabled:opacity-50"
+                        >
+                          <X size={14} />
+                        </button>
+                      ) : null}
+                      {canAct("Void Ticket") && Number(bet.raw.status) !== 3 ? (
+                        <button
+                          type="button"
+                          disabled={updatingId === bet.id}
+                          onClick={() => void updateTicket(bet.id, "void")}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-rose-700 text-white disabled:opacity-50"
+                        >
+                          <Ban size={14} />
+                        </button>
+                      ) : null}
+                      {canAct("Mark as won") && Number(bet.raw.status) !== 1 ? (
+                        <button
+                          type="button"
+                          disabled={updatingId === bet.id}
+                          onClick={() => void updateTicket(bet.id, "won")}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-emerald-600 text-white disabled:opacity-50"
+                        >
+                          <Check size={14} />
+                        </button>
+                      ) : null}
+                    </div>
+                  </td>
                 </tr>
                 {expandedId === bet.id ? (
                   <tr>
-                    <td colSpan={13} className="bg-gray-50 px-4 py-4 dark:bg-gray-900">
+                    <td colSpan={14} className="bg-gray-50 px-4 py-4 dark:bg-gray-900">
                       <BetDetailsPanel bet={bet.raw} />
                     </td>
                   </tr>
@@ -376,24 +531,32 @@ export default function OpenBetsTab({ agentId }: OpenBetsTabProps) {
             ))}
             {!rows.length ? (
               <tr>
-                <td colSpan={13} className="px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
+                <td colSpan={14} className="px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
                   {loading ? "Loading open bets" : "No record found"}
                 </td>
               </tr>
             ) : null}
           </tbody>
         </table>
-        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 text-sm text-gray-500 dark:border-gray-800 dark:text-gray-400">
-          <span>Showing {pagination.total ? `${pagination.from} to ${pagination.to} of ${pagination.total}` : rows.length} entries</span>
-          <button type="button" disabled={pagination.current_page <= 1 || loading} onClick={() => void getResults(pagination.current_page - 1)} className="rounded-md border border-gray-300 px-3 py-1.5 disabled:opacity-40 dark:border-gray-700">
-            Previous
-          </button>
-          <span>Page {pagination.current_page} of {pagination.last_page ?? 1}</span>
-          <button type="button" disabled={pagination.current_page >= (pagination.last_page ?? 1) || loading} onClick={() => void getResults(pagination.current_page + 1)} className="rounded-md border border-gray-300 px-3 py-1.5 disabled:opacity-40 dark:border-gray-700">
-            Next
-          </button>
-        </div>
+        {paging ? (
+          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 text-sm text-gray-500 dark:border-gray-800 dark:text-gray-400">
+            <span>Showing {pagination.total ? `${pagination.from} to ${pagination.to} of ${pagination.total}` : rows.length} entries</span>
+            <button type="button" disabled={pagination.current_page <= 1 || loading} onClick={() => void getResults(pagination.current_page - 1)} className="rounded-md border border-gray-300 px-3 py-1.5 disabled:opacity-40 dark:border-gray-700">
+              Previous
+            </button>
+            <span>Page {pagination.current_page} of {pagination.last_page ?? 1}</span>
+            <button type="button" disabled={pagination.current_page >= (pagination.last_page ?? 1) || loading} onClick={() => void getResults(pagination.current_page + 1)} className="rounded-md border border-gray-300 px-3 py-1.5 disabled:opacity-40 dark:border-gray-700">
+              Next
+            </button>
+          </div>
+        ) : null}
       </div>
+
+      <EditTicketModal
+        ticket={editingTicket}
+        onClose={() => setEditingTicket(null)}
+        onSaved={() => getResults(pagination.current_page)}
+      />
     </div>
   );
 }
