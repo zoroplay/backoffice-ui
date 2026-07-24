@@ -6,9 +6,7 @@ import { toast } from "sonner";
 
 import {
   ConfigurationBadge,
-  ConfigurationMetrics,
   ConfigurationSection,
-  ConfigurationShell,
 } from "../components/ConfigurationShell";
 import {
   fetchTrustActivityLogs,
@@ -23,6 +21,7 @@ import {
   type TrustSettlementUser,
   type TrustThresholdSetting,
 } from "../api";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import { Modal, ModalBody, ModalFooter, ModalHeader } from "@/components/ui/modal/Modal";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -143,19 +142,6 @@ function TrustThresholdPage() {
     TrustSettlementUser[]
   >([]);
   const [searchingSettlementUsers, setSearchingSettlementUsers] = useState(false);
-
-  const totalAmountOwed = useMemo(
-    () =>
-      settings.reduce((sum, setting) => {
-        return sum + (Number.isFinite(setting.amountOwed) ? setting.amountOwed : 0);
-      }, 0),
-    [settings]
-  );
-
-  const activeSettingsCount = useMemo(
-    () => settings.filter((setting) => isActiveStatus(setting.status)).length,
-    [settings]
-  );
 
   const selectedThresholdAgent = useMemo(
     () => agents.find((agent) => agent.id === thresholdForm.userId) ?? null,
@@ -395,35 +381,8 @@ function TrustThresholdPage() {
   }
 
   return (
-    <ConfigurationShell
-      title="Trust Threshold Management"
-      description="Manage individual trust thresholds, review trust activity logs, and perform manual settlements against the same wallet endpoints the Nuxt page used."
-    >
-      <ConfigurationMetrics
-        metrics={[
-          {
-            label: "Tracked Accounts",
-            value: String(settings.length),
-            detail: "Visible trust settings",
-          },
-          {
-            label: "Active Thresholds",
-            value: String(activeSettingsCount),
-            detail: "Status currently active",
-          },
-          {
-            label: "Amount Owed",
-            value: formatAmount(totalAmountOwed),
-            detail: "Combined outstanding balance",
-          },
-          {
-            label: "Log Entries",
-            value: String(logsTotal || logs.length),
-            detail: "Trust activity audit trail",
-          },
-        ]}
-      />
-
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Trust Threshold Management" />
       {settlementResults ? (
         <ConfigurationSection
           title="Last Settlement Result"
@@ -455,7 +414,6 @@ function TrustThresholdPage() {
 
       <ConfigurationSection
         title="Trust Thresholds"
-        description="Nuxt exposed separate settings and logs tabs, loaded the agent list across all retail pages, and used a search-backed settlement flow for manual trust settlements."
       >
         <Tabs
           value={activeTab}
@@ -923,7 +881,7 @@ function TrustThresholdPage() {
           </ModalFooter>
         </form>
       </Modal>
-    </ConfigurationShell>
+    </div>
   );
 }
 

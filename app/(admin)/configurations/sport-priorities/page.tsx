@@ -4,11 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
-import {
-  ConfigurationMetrics,
-  ConfigurationSection,
-  ConfigurationShell,
-} from "../components/ConfigurationShell";
+import { ConfigurationSection } from "../components/ConfigurationShell";
 import {
   deleteFixtureBoostedPriority,
   fetchFixtureSports,
@@ -21,6 +17,7 @@ import {
   type FixturePriorityItem,
   type FixtureSport,
 } from "../fixtureApi";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 
 type PriorityMode = "categories" | "tournaments" | "fixtures";
 
@@ -440,41 +437,10 @@ export default function SportPrioritiesPage() {
   }
 
   return (
-    <ConfigurationShell
-      title="Sport Priorities"
-      description="Manage category, tournament, and fixture priorities from the live fixture API. The React page keeps the original priority modes, sport-driven loading, fixture-level boosted and highlight priorities, search, and inline editing flow."
-    >
-      <ConfigurationMetrics
-        metrics={[
-          {
-            label: "Sports",
-            value: String(sports.length),
-            detail: "Loaded from fixture API",
-          },
-          {
-            label: "Mode",
-            value: currentConfig.title,
-            detail: "Active priority editor",
-          },
-          {
-            label: "Loaded Items",
-            value: String(currentState.items.length),
-            detail: `${currentConfig.itemLabel} rows`,
-          },
-          {
-            label: "Selected Sport",
-            value:
-              sports.find((sport) => sport.id === currentState.sportId)?.name || "-",
-            detail: "Current filter scope",
-          },
-        ]}
-      />
-
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Sport Priorities" />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr),360px]">
-        <ConfigurationSection
-          title={`${currentConfig.title} Priority`}
-          description="Nuxt exposed category, tournament, and fixture modes with live list loading, search, pagination, and edit-in-place priority updates."
-        >
+        <ConfigurationSection title={`${currentConfig.title} Priority`}>
           <div className="space-y-4">
             <div className="grid gap-4 lg:grid-cols-[180px,minmax(0,1fr),auto]">
               <SelectField
@@ -657,7 +623,6 @@ export default function SportPrioritiesPage() {
               ? "Manage Fixture Priorities"
               : `Manage ${currentConfig.itemLabel} Priority`
           }
-          description="The original page selected a sport, optionally selected a tournament, picked an item from the active list, then saved the priority values to the fixture API."
         >
           <form className="space-y-4" onSubmit={savePriority}>
             <SelectField
@@ -803,6 +768,6 @@ export default function SportPrioritiesPage() {
           </form>
         </ConfigurationSection>
       </div>
-    </ConfigurationShell>
+    </div>
   );
 }

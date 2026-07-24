@@ -4,11 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2, RefreshCw, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 
-import {
-  ConfigurationMetrics,
-  ConfigurationSection,
-  ConfigurationShell,
-} from "../components/ConfigurationShell";
+import { ConfigurationSection } from "../components/ConfigurationShell";
 import {
   defaultGeneralSettings,
   fetchGeneralCountries,
@@ -17,6 +13,7 @@ import {
   type GeneralCountry,
   type GeneralSettingsValues,
 } from "./api";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 
 function Field({
   label,
@@ -291,39 +288,9 @@ export default function GeneralConfigurationsPage() {
   const taxEnabled = form.enable_tax === "1";
 
   return (
-    <ConfigurationShell
-      title="General Settings"
-      description="Manage the core site configuration, including branding, cash thresholds, registration and account toggles, power bonus defaults, commission flags, affiliate integration keys, and tax settings from the live admin settings contract."
-    >
-      <ConfigurationMetrics
-        metrics={[
-          {
-            label: "Country",
-            value: form.country || "-",
-            detail: "Operational region",
-          },
-          {
-            label: "Withdrawal Range",
-            value: `${form.min_withdrawal || "0"} - ${form.max_withdrawal || "0"}`,
-            detail: "Minimum and maximum withdrawal",
-          },
-          {
-            label: "Auto Disbursement",
-            value: autoDisbursementEnabled ? "Enabled" : "Disabled",
-            detail: `${form.auto_disbursement_per_day || "0"} per user/day`,
-          },
-          {
-            label: "Tax",
-            value: taxEnabled ? "Enabled" : "Disabled",
-            detail: `Excise ${form.excise_tax || "0"} · WTH ${form.wth_tax || "0"}`,
-          },
-        ]}
-      />
-
-      <ConfigurationSection
-        title="General Configuration"
-        description="Nuxt loaded the general settings category from the admin settings endpoint, synced the selected country into currency and dial code fields, uploaded logos before save, and posted the full settings payload as form data."
-      >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="General Settings" />
+      <ConfigurationSection title="General Configuration">
         {loading ? (
           <div className="flex min-h-[260px] items-center justify-center text-sm text-gray-500 dark:text-gray-400">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -690,6 +657,6 @@ export default function GeneralConfigurationsPage() {
           </form>
         )}
       </ConfigurationSection>
-    </ConfigurationShell>
+    </div>
   );
 }

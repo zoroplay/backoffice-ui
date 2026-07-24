@@ -6,9 +6,7 @@ import { toast } from "sonner";
 
 import {
   ConfigurationBadge,
-  ConfigurationMetrics,
   ConfigurationSection,
-  ConfigurationShell,
 } from "../components/ConfigurationShell";
 import {
   createFixtureMarketGroup,
@@ -31,6 +29,7 @@ import {
   type FixtureSport,
   type HighlightMarket,
 } from "../fixtureApi";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type MarketTab = "grouping" | "highlights" | "derived";
@@ -583,39 +582,9 @@ export default function MarketSettingsPage() {
   }
 
   return (
-    <ConfigurationShell
-      title="Market Settings"
-      description="Configure market grouping, highlight markets, and derived markets from the same live fixture and sports endpoints the Nuxt settings route used."
-    >
-      <ConfigurationMetrics
-        metrics={[
-          {
-            label: "Sports",
-            value: String(sports.length),
-            detail: "Fixture API sports",
-          },
-          {
-            label: "Market Groups",
-            value: String(groups.length),
-            detail: "For the selected sport",
-          },
-          {
-            label: "Highlights",
-            value: String(highlightRows.length),
-            detail: "Current highlight rows",
-          },
-          {
-            label: "Derived Rules",
-            value: String(derivedSettings.length),
-            detail: "Loaded derived market settings",
-          },
-        ]}
-      />
-
-      <ConfigurationSection
-        title="Market Configuration"
-        description="Nuxt split this route into Market Grouping, Highlight Markets, and Derived Markets. The React page preserves those three workflows against the live fixture contracts."
-      >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Market Settings" />
+      <ConfigurationSection title="Market Configuration">
         {loadingSetup ? (
           <div className="flex min-h-[260px] items-center justify-center text-sm text-gray-500 dark:text-gray-400">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -1119,6 +1088,6 @@ export default function MarketSettingsPage() {
           </Tabs>
         )}
       </ConfigurationSection>
-    </ConfigurationShell>
+    </div>
   );
 }
