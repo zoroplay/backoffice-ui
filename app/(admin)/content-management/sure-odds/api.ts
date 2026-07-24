@@ -35,6 +35,20 @@ export type SureOddPaymentRecord = {
   [key: string]: unknown;
 };
 
+export type SureOddPaymentsPagination = {
+  total: number;
+  per_page: number;
+  from: number;
+  to: number;
+  current_page: number;
+  last_page: number;
+};
+
+export type SureOddPaymentsResult = {
+  rows: SureOddPaymentRecord[];
+  pagination: SureOddPaymentsPagination;
+};
+
 export const defaultSureOddForm: SureOddFormValue = {
   title: "",
   amount: "",
@@ -67,6 +81,32 @@ function listFrom<T>(value: unknown) {
   if (Array.isArray(record.results)) return record.results as T[];
 
   return [] as T[];
+}
+
+function numberValue(value: unknown, fallback = 0) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function paginationFrom(value: unknown, page: number, count: number): SureOddPaymentsPagination {
+  const record = asRecord(value);
+  const meta = asRecord(record.meta ?? record.pagination ?? record.data);
+  const perPage = numberValue(meta.perPage ?? meta.per_page ?? record.per_page, count || 20);
+  const total = numberValue(meta.total ?? record.total, count);
+  const currentPage = numberValue(meta.currentPage ?? meta.current_page ?? meta.page ?? record.current_page, page);
+  const lastPage = numberValue(
+    meta.lastPage ?? meta.last_page ?? record.last_page,
+    perPage ? Math.max(1, Math.ceil(total / perPage)) : 1
+  );
+
+  return {
+    total,
+    per_page: perPage,
+    from: total ? (currentPage - 1) * perPage + 1 : 0,
+    to: total ? Math.min(currentPage * perPage, total) : count,
+    current_page: currentPage,
+    last_page: lastPage,
+  };
 }
 
 export function sureOddId(value: Partial<SureOddRecord>) {
@@ -160,10 +200,17 @@ export async function deleteSureOdd(id: string) {
   return response.data;
 }
 
-export async function fetchSureOddPayments() {
-  const response = await GETREQUEST<unknown>("/api/admin/content-management/sure-odd-payments");
+export async function fetchSureOddPayments(page = 1): Promise<SureOddPaymentsResult> {
+  const response = await GETREQUEST<unknown>(
+    `/api/admin/content-management/sure-odd-payments?page=${encodeURIComponent(String(page))}`
+  );
   if (!response.ok) {
     throw new Error(response.error ?? "Unable to load sure odd payments");
   }
-  return listFrom<SureOddPaymentRecord>(response.data);
+
+  const rows = listFrom<SureOddPaymentRecord>(response.data);
+  return {
+    rows,
+    pagination: paginationFrom(response.data, page, rows.length),
+  };
 }
