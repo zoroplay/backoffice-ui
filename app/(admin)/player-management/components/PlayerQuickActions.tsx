@@ -34,6 +34,7 @@ type PlayerQuickActionsProps = {
   player: PlayerQuickActionTarget;
   onRefresh: () => Promise<void> | void;
   disabled?: boolean;
+  hideViewAction?: boolean;
 };
 
 const defaultEditForm: PlayerEditForm = {
@@ -54,6 +55,7 @@ export function PlayerQuickActions({
   player,
   onRefresh,
   disabled = false,
+  hideViewAction = false,
 }: PlayerQuickActionsProps) {
   const [open, setOpen] = useState(false);
   const [modal, setModal] = useState<ModalType>(null);
@@ -332,13 +334,15 @@ export function PlayerQuickActions({
         </Button>
         <Dropdown isOpen={open} onClose={() => setOpen(false)} className="w-56">
           <div className="py-2">
-            <DropdownItem
-              tag="a"
-              href={`/player-management/player-info/${encodeURIComponent(player.id)}`}
-              onItemClick={() => setOpen(false)}
-            >
-              View Player
-            </DropdownItem>
+            {!hideViewAction ? (
+              <DropdownItem
+                tag="a"
+                href={`/player-management/player-info/${encodeURIComponent(player.id)}`}
+                onItemClick={() => setOpen(false)}
+              >
+                View Player
+              </DropdownItem>
+            ) : null}
             <DropdownItem
               onClick={() => {
                 setOpen(false);
