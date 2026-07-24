@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Calendar, Search, X } from "lucide-react";
+import { Calendar, Download, Search, X } from "lucide-react";
 
 import { POSTREQUEST } from "@/utils/base_request";
 
@@ -16,17 +16,13 @@ type Period =
   | "last_30_days"
   | "date_range";
 
-type TransactionType = "" | "credit" | "debit";
-
 type FilterState = {
   period: Period;
   from: string;
   to: string;
-  transactionType: TransactionType;
-  transactionId: string;
-  keyword: string;
-  username: string;
 };
+
+type TransactionDirection = "credit" | "debit";
 
 type SystemTransaction = {
   id: string;
@@ -37,7 +33,7 @@ type SystemTransaction = {
   subject: string;
   description: string;
   amount: number;
-  transactionType: "credit" | "debit";
+  transactionType: TransactionDirection;
   fromUserBalance: number;
 };
 
@@ -67,10 +63,6 @@ function defaultFilters(): FilterState {
     period: "today",
     from: formatDateTime(startOfDay(today)),
     to: formatDateTime(endOfDay(today)),
-    transactionType: "",
-    transactionId: "",
-    keyword: "",
-    username: "",
   };
 }
 
@@ -97,7 +89,7 @@ function rangeForPeriod(period: Period): Pick<FilterState, "from" | "to"> {
   }
 }
 
-function money(value: number, type?: TransactionType) {
+function money(value: number, type?: TransactionDirection) {
   const sign = type === "debit" ? "-" : "";
   return `NGN ${sign}${value.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 }
@@ -213,13 +205,59 @@ function paginationFrom(metaValue: unknown, page: number, count: number): Pagina
   };
 }
 
+function escapeCsv(value: string | number) {
+  return `"${String(value).replace(/"/g, '""')}"`;
+}
+
+function exportRows(rows: SystemTransaction[]) {
+  if (!rows.length) {
+    toast.error("No record found");
+    return;
+  }
+
+  const header = [
+    "Date",
+    "Transaction ID",
+    "From",
+    "To",
+    "Operation Type",
+    "Description",
+    "Amount",
+    "Prev. Balance",
+    "Balance",
+  ];
+
+  const body = rows.map((row) => [
+    row.createdAt,
+    row.referenceNo,
+    row.fromUser,
+    row.toUser,
+    row.subject,
+    row.description,
+    money(row.amount, row.transactionType),
+    money(row.fromUserBalance + row.amount),
+    money(row.fromUserBalance),
+  ]);
+
+  const csv = [header, ...body]
+    .map((line) => line.map((value) => escapeCsv(value)).join(","))
+    .join("\n");
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "system_transactions_report.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 export default function SystemTransactionsClient() {
   const [filters, setFilters] = useState<FilterState>(defaultFilters);
   const [paging, setPaging] = useState(true);
   const [rows, setRows] = useState<SystemTransaction[]>([]);
   const [pagination, setPagination] = useState<Pagination>({ total: 0, per_page: 10, from: 0, to: 0, current_page: 1 });
   const [loading, setLoading] = useState(false);
-  const totalAmount = rows.reduce((sum, row) => sum + (row.transactionType === "debit" ? -row.amount : row.amount), 0);
 
   function updatePeriod(period: Period) {
     setFilters((current) => ({ ...current, period, ...rangeForPeriod(period) }));
@@ -231,12 +269,12 @@ export default function SystemTransactionsClient() {
       period: filters.period,
       from: filters.from,
       to: filters.to,
-      transaction_type: filters.transactionType,
-      transaction_id: filters.transactionId,
-      keyword: filters.keyword,
-      username: filters.username,
+      transaction_type: "",
+      transaction_id: "",
+      keyword: "",
+      username: "",
     };
-    const response = await POSTREQUEST<any>(`/admin/wallet/${clientId()}/get-system-transactions?page=${page}`, payload);
+    const response = await POSTREQUEST<unknown>(`/admin/wallet/${clientId()}/get-system-transactions?page=${page}`, payload);
     setLoading(false);
 
     const body = asRecord(response.data);
@@ -255,8 +293,6 @@ export default function SystemTransactionsClient() {
   function resetFilter() {
     setFilters(defaultFilters());
     setPaging(true);
-    setRows([]);
-    setPagination({ total: 0, per_page: 10, from: 0, to: 0, current_page: 1 });
   }
 
   return (
@@ -278,37 +314,6 @@ export default function SystemTransactionsClient() {
             <DateInput value={filters.from} onChange={(value) => setFilters((current) => ({ ...current, from: value, period: "date_range" }))} />
             <DateInput value={filters.to} onChange={(value) => setFilters((current) => ({ ...current, to: value, period: "date_range" }))} />
           </div>
-
-          <div className="grid gap-3 md:grid-cols-4">
-            <select
-              value={filters.transactionType}
-              onChange={(event) => setFilters((current) => ({ ...current, transactionType: event.target.value as TransactionType }))}
-              className="h-10 rounded-md border border-gray-300 px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-            >
-              <option value="">Transaction Type</option>
-              <option value="credit">Credit</option>
-              <option value="debit">Debit</option>
-            </select>
-            <input
-              value={filters.transactionId}
-              onChange={(event) => setFilters((current) => ({ ...current, transactionId: event.target.value }))}
-              placeholder="Transaction ID"
-              className="h-10 rounded-md border border-gray-300 px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-            />
-            <input
-              value={filters.keyword}
-              onChange={(event) => setFilters((current) => ({ ...current, keyword: event.target.value }))}
-              placeholder="Keyword"
-              className="h-10 rounded-md border border-gray-300 px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-            />
-            <input
-              value={filters.username}
-              onChange={(event) => setFilters((current) => ({ ...current, username: event.target.value }))}
-              placeholder="Username"
-              className="h-10 rounded-md border border-gray-300 px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-            />
-          </div>
-
           <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center">
             <label className="inline-flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
               <input type="checkbox" checked={paging} onChange={(event) => setPaging(event.target.checked)} className="h-4 w-4 rounded border-gray-300 text-brand-500" />
@@ -323,25 +328,20 @@ export default function SystemTransactionsClient() {
               Clear all filters
             </button>
           </div>
-
-          <div className="grid gap-3 md:grid-cols-3">
-            <Metric label="Transactions" value={rows.length.toLocaleString()} />
-            <Metric label="Net Amount" value={money(Math.abs(totalAmount), totalAmount < 0 ? "debit" : "credit")} />
-            <Metric label="Debits" value={rows.filter((row) => row.transactionType === "debit").length.toLocaleString()} />
-          </div>
-
-          <div className="rounded-md bg-gray-50 px-3 py-2 text-xs text-gray-600 dark:bg-white/[0.03] dark:text-gray-400">
-            POST /admin/wallet/{clientId}/get-system-transactions?page={pagination.current_page} with period, from, to, transaction_type, transaction_id, keyword, and username.
-          </div>
         </form>
       </section>
 
       <section className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
         <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-800">
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">Results</h2>
-          <span className="rounded-md border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-600 dark:border-gray-800 dark:text-gray-300">
+          <button
+            type="button"
+            onClick={() => exportRows(rows)}
+            className="inline-flex items-center gap-2 rounded-md border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-900"
+          >
+            <Download size={14} />
             Excel export
-          </span>
+          </button>
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
@@ -382,20 +382,18 @@ export default function SystemTransactionsClient() {
             </tbody>
           </table>
         </div>
-        {paging ? (
-          <div className="flex items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
-            <span className="text-sm text-gray-600 dark:text-gray-300">
-              Showing {pagination.total ? `${pagination.from} to ${pagination.to} of ${pagination.total}` : rows.length} entries
-            </span>
-            <button type="button" disabled={pagination.current_page <= 1 || loading} onClick={() => void search(pagination.current_page - 1)} className="rounded-md border border-gray-300 px-3 py-1.5 text-sm disabled:opacity-40 dark:border-gray-700">
-              Previous
-            </button>
-            <span className="text-sm text-gray-600 dark:text-gray-300">Page {pagination.current_page} of {pagination.last_page ?? 1}</span>
-            <button type="button" disabled={pagination.current_page >= (pagination.last_page ?? 1) || loading} onClick={() => void search(pagination.current_page + 1)} className="rounded-md border border-gray-300 px-3 py-1.5 text-sm disabled:opacity-40 dark:border-gray-700">
-              Next
-            </button>
-          </div>
-        ) : null}
+        <div className="flex items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
+          <span className="text-sm text-gray-600 dark:text-gray-300">
+            Showing {pagination.total ? `${pagination.from} to ${pagination.to} of ${pagination.total}` : rows.length} entries
+          </span>
+          <button type="button" disabled={pagination.current_page <= 1 || loading} onClick={() => void search(pagination.current_page - 1)} className="rounded-md border border-gray-300 px-3 py-1.5 text-sm disabled:opacity-40 dark:border-gray-700">
+            Previous
+          </button>
+          <span className="text-sm text-gray-600 dark:text-gray-300">Page {pagination.current_page} of {pagination.last_page ?? 1}</span>
+          <button type="button" disabled={pagination.current_page >= (pagination.last_page ?? 1) || loading} onClick={() => void search(pagination.current_page + 1)} className="rounded-md border border-gray-300 px-3 py-1.5 text-sm disabled:opacity-40 dark:border-gray-700">
+            Next
+          </button>
+        </div>
       </section>
     </div>
   );
@@ -411,14 +409,5 @@ function DateInput({ value, onChange }: { value: string; onChange: (value: strin
         className="h-10 w-full rounded-md border border-gray-300 pl-9 pr-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"
       />
     </label>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-md bg-gray-50 px-3 py-2 dark:bg-white/[0.03]">
-      <div className="text-xs text-gray-500 dark:text-gray-400">{label}</div>
-      <div className="font-semibold text-gray-900 dark:text-white">{value}</div>
-    </div>
   );
 }
