@@ -2,6 +2,8 @@
 
 import type { ReactNode } from "react";
 import { useState } from "react";
+import { toast } from "sonner";
+import { Download } from "lucide-react";
 
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Button from "@/components/ui/button/Button";
@@ -41,6 +43,101 @@ function emptyOverview(): NetCashOverview {
   };
 }
 
+function displayMonth(value: string) {
+  if (!value) return "-";
+  const parsed = Number(value);
+  if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 12) {
+    return new Date(2026, parsed - 1, 1).toLocaleString("en", { month: "short" });
+  }
+  return value;
+}
+
+function escapeCsv(value: string | number) {
+  return `"${String(value).replace(/"/g, '""')}"`;
+}
+
+function exportOverview(overview: NetCashOverview, rows: NetCashRow[]) {
+  if (overview.total_deposit === 0 && rows.length === 0) {
+    toast.error("No record found");
+    return;
+  }
+
+  const header = [
+    "# of Deposits",
+    "Deposit Amount",
+    "Average Deposit Amount",
+    "# of Withdrawals",
+    "Withdrawal Amount",
+    "Average Withdrawal Amount",
+    "Net Cash",
+    "Net Cash to Deposit Ratio(%)",
+  ];
+  const body = [[
+    overview.no_of_deposits,
+    money(overview.total_deposit),
+    money(overview.avg_deposit),
+    overview.no_of_withdrawals,
+    money(overview.total_withdrawal),
+    money(overview.avg_withdrawal),
+    money(overview.net_cash),
+    marginPercent(overview.net_cash, overview.total_deposit),
+  ]];
+
+  const csv = [header, ...body]
+    .map((line) => line.map((value) => escapeCsv(value)).join(","))
+    .join("\n");
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "net_cash_overview.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportRows(rows: NetCashRow[], groupBy: string) {
+  if (!rows.length) {
+    toast.error("No record found");
+    return;
+  }
+
+  const header = [
+    "Group",
+    "# of Deposits",
+    "Deposit Amount",
+    "Average Deposit Amount",
+    "# of Withdrawals",
+    "Withdrawal Amount",
+    "Average Withdrawal Amount",
+    "Net Cash",
+    "Net Cash to Deposit Ratio(%)",
+  ];
+  const body = rows.map((row) => [
+    groupBy === "month" ? displayMonth(row.label) : row.label,
+    row.no_of_deposits,
+    money(row.total_deposit),
+    money(row.avg_deposit),
+    row.no_of_withdrawals,
+    money(row.total_withdrawal),
+    money(row.avg_withdrawal),
+    money(row.net_cash),
+    marginPercent(row.net_cash, row.total_deposit),
+  ]);
+
+  const csv = [header, ...body]
+    .map((line) => line.map((value) => escapeCsv(value)).join(","))
+    .join("\n");
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "net_cash_report.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 function NetCashReportPage() {
   const [filters, setFilters] = useState(defaultNetCashFilter);
   const [rows, setRows] = useState<NetCashRow[]>([]);
@@ -59,6 +156,7 @@ function NetCashReportPage() {
       setPagination(result.pagination);
       setGroupBy(filters.group_by);
     } catch (error) {
+      toast.error("An error occured");
       setRows([]);
       setOverview(emptyOverview());
       setPagination({ ...emptyPagination, current_page: page });
@@ -173,7 +271,19 @@ function NetCashReportPage() {
         </form>
       </section>
 
-      <ReportTableCard title="Total Net Cash">
+      <ReportTableCard
+        title="Total Net Cash"
+        actions={
+          <button
+            type="button"
+            onClick={() => exportOverview(overview, rows)}
+            className="inline-flex items-center gap-2 rounded-md border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-900"
+          >
+            <Download size={14} />
+            Excel export
+          </button>
+        }
+      >
         <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
           <thead className="bg-gray-50 dark:bg-gray-900">
             <tr>
@@ -222,7 +332,19 @@ function NetCashReportPage() {
         </table>
       </ReportTableCard>
 
-      <ReportTableCard title="Results">
+      <ReportTableCard
+        title="Results"
+        actions={
+          <button
+            type="button"
+            onClick={() => exportRows(rows, groupBy)}
+            className="inline-flex items-center gap-2 rounded-md border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-900"
+          >
+            <Download size={14} />
+            Excel export
+          </button>
+        }
+      >
         <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
           <thead className="bg-gray-50 dark:bg-gray-900">
             <tr>
@@ -259,7 +381,7 @@ function NetCashReportPage() {
             ) : (
               rows.map((row) => (
                 <tr key={row.id}>
-                  <td className="whitespace-nowrap px-4 py-3">{groupBy === "month" ? row.label : row.label}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{groupBy === "month" ? displayMonth(row.label) : row.label}</td>
                   <td className="whitespace-nowrap px-4 py-3">{row.no_of_deposits}</td>
                   <td className="whitespace-nowrap px-4 py-3">{money(row.total_deposit)}</td>
                   <td className="whitespace-nowrap px-4 py-3">{money(row.avg_deposit)}</td>
@@ -274,7 +396,7 @@ function NetCashReportPage() {
           </tbody>
         </table>
 
-        {paging && rows.length > 0 ? (
+        {rows.length > 0 ? (
           <PaginationControls pagination={pagination} loading={loading} onPage={(page) => void loadReport(page)} />
         ) : null}
       </ReportTableCard>
@@ -282,11 +404,20 @@ function NetCashReportPage() {
   );
 }
 
-function ReportTableCard({ title, children }: { title: string; children: ReactNode }) {
+function ReportTableCard({
+  title,
+  actions,
+  children,
+}: {
+  title: string;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <section className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
-      <div className="border-b border-gray-200 px-5 py-4 dark:border-gray-800">
+      <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-800">
         <h2 className="text-base font-semibold text-gray-900 dark:text-white">{title}</h2>
+        {actions}
       </div>
       <div className="overflow-x-auto">{children}</div>
     </section>

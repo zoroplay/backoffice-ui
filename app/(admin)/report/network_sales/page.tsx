@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { toast } from "sonner";
+import { Download } from "lucide-react";
 
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Button from "@/components/ui/button/Button";
@@ -30,6 +32,43 @@ function calcGgr(stake: number, winnings: number) {
   return stake - winnings;
 }
 
+function escapeCsv(value: string | number) {
+  return `"${String(value).replace(/"/g, '""')}"`;
+}
+
+function exportRows(rows: NetworkSalesRow[]) {
+  if (!rows.length) {
+    toast.error("No record found");
+    return;
+  }
+
+  const header = ["Name", "# of Bets", "Turnover", "Winnings", "GGR", "Margin (%)", "NGR"];
+  const body = rows.map((row) => {
+    const ggr = calcGgr(row.totalStake, row.totalWinnings);
+    return [
+      row.username,
+      row.noOfBets,
+      money(row.totalStake),
+      money(row.totalWinnings),
+      money(ggr),
+      marginPercent(ggr, row.totalStake),
+      money(ggr),
+    ];
+  });
+
+  const csv = [header, ...body]
+    .map((line) => line.map((value) => escapeCsv(value)).join(","))
+    .join("\n");
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "network_sales_report.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 function NetworkSalesPage() {
   const [filters, setFilters] = useState(defaultNetworkSalesFilter);
   const [rows, setRows] = useState<NetworkSalesRow[]>([]);
@@ -44,6 +83,7 @@ function NetworkSalesPage() {
       setRows(result.rows);
       setTotals(result.totals);
     } catch (error) {
+      toast.error("An error occured");
       setRows([]);
       setTotals(emptyTotals());
     } finally {
@@ -134,8 +174,16 @@ function NetworkSalesPage() {
       </section>
 
       <section className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
-        <div className="border-b border-gray-200 px-5 py-4 dark:border-gray-800">
+        <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-800">
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">Results</h2>
+          <button
+            type="button"
+            onClick={() => exportRows(rows)}
+            className="inline-flex items-center gap-2 rounded-md border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-900"
+          >
+            <Download size={14} />
+            Excel export
+          </button>
         </div>
 
         <div className="overflow-x-auto">
