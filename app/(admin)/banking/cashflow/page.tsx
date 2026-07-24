@@ -11,12 +11,43 @@ import TextArea from "@/components/form/input/TextArea";
 import Label from "@/components/form/Label";
 import Button from "@/components/ui/button/Button";
 import { Modal, ModalBody, ModalFooter, ModalHeader } from "@/components/ui/modal";
-import { GETREQUEST, POSTREQUEST, DELETEREQUEST } from "@/utils/base_request";
+import { DELETEREQUEST, GETREQUEST, POSTREQUEST } from "@/utils/base_request";
 import { withAuth } from "@/utils/withAuth";
 
-type AnyRecord = Record<string, any>;
+type ApiRecord = Record<string, unknown>;
 export type CashflowTab = "cashbooks" | "cash-in" | "cash-out" | "expenses";
 type ModalType = "cash-in" | "cash-out" | "expense" | "expense-type" | "expense-category" | null;
+type FilterState = {
+  branch_id: string;
+  status: string;
+  date: string;
+  start_date: string;
+  end_date: string;
+};
+type MovementFormState = {
+  date: string;
+  branch_id: string;
+  amount: string;
+  comment: string;
+};
+type ExpenseFormState = {
+  expense_type_id: string;
+  branch_id: string;
+  amount: string;
+  comment: string;
+};
+type ExpenseTypeFormState = {
+  title: string;
+  category_id: string;
+  amount: string;
+};
+type ExpenseCategoryFormState = {
+  title: string;
+  description: string;
+};
+type AgentOption = { id: string; name: string };
+type SelectOption = { id?: string; value?: string; name?: string; label?: string };
+type StateSetter<T> = React.Dispatch<React.SetStateAction<T>>;
 
 const tabs: Array<{ value: CashflowTab | "settings"; label: string; href: string }> = [
   { value: "cashbooks", label: "CashBooks", href: "/banking/cashflow/cash-books" },
@@ -53,15 +84,16 @@ function todayDmy() {
     .replace(/\//g, "-");
 }
 
-function asRecord(value: unknown): AnyRecord {
-  return value && typeof value === "object" ? (value as AnyRecord) : {};
+function asRecord(value: unknown): ApiRecord {
+  return value && typeof value === "object" ? (value as ApiRecord) : {};
 }
 
-function recordsFrom(value: unknown): AnyRecord[] {
+function recordsFrom(value: unknown): ApiRecord[] {
   const body = asRecord(value);
   const data = body.data;
   if (Array.isArray(data)) return data.map(asRecord);
-  if (Array.isArray(data?.data)) return data.data.map(asRecord);
+  const nestedData = asRecord(data).data;
+  if (Array.isArray(nestedData)) return nestedData.map(asRecord);
   if (Array.isArray(body.results)) return body.results.map(asRecord);
   if (Array.isArray(value)) return value.map(asRecord);
   return [];
@@ -77,7 +109,7 @@ function messageFrom(value: unknown, fallback: string) {
   return String(body.message || body.error || fallback);
 }
 
-function rowValue(row: AnyRecord, keys: string[], fallback = "-") {
+function rowValue(row: ApiRecord, keys: string[], fallback = "-") {
   for (const key of keys) {
     const value = row[key];
     if (value !== null && value !== undefined && value !== "") return value;
@@ -85,7 +117,7 @@ function rowValue(row: AnyRecord, keys: string[], fallback = "-") {
   return fallback;
 }
 
-function branchName(row: AnyRecord) {
+function branchName(row: ApiRecord) {
   const branch = asRecord(row.branch);
   return String(rowValue(branch, ["username", "name", "email"], rowValue(row, ["branch_name", "branchName", "branch_id"], "Not Available")));
 }
@@ -116,47 +148,65 @@ function money(value: unknown) {
   return Number.isFinite(amount) ? `NGN ${amount.toLocaleString()}` : String(value ?? "-");
 }
 
-const blankMovementForm = {
-  date: todayDmy(),
-  branch_id: "",
-  amount: "",
-  comment: "",
-};
+function createBlankMovementForm(): MovementFormState {
+  return {
+    date: todayDmy(),
+    branch_id: "",
+    amount: "",
+    comment: "",
+  };
+}
 
-export function CashflowView({ activeTab = "cashbooks" }: { activeTab?: CashflowTab }) {
-  const [loading, setLoading] = useState(false);
-  const [agents, setAgents] = useState<AnyRecord[]>([]);
-  const [cashbooks, setCashbooks] = useState<AnyRecord[]>([]);
-  const [cashIns, setCashIns] = useState<AnyRecord[]>([]);
-  const [cashOuts, setCashOuts] = useState<AnyRecord[]>([]);
-  const [expenses, setExpenses] = useState<AnyRecord[]>([]);
-  const [expenseTypes, setExpenseTypes] = useState<AnyRecord[]>([]);
-  const [expenseCategories, setExpenseCategories] = useState<AnyRecord[]>([]);
-  const [modalType, setModalType] = useState<ModalType>(null);
-  const [saving, setSaving] = useState(false);
-  const [movementForm, setMovementForm] = useState(blankMovementForm);
-  const [expenseForm, setExpenseForm] = useState({
+function createBlankExpenseForm(): ExpenseFormState {
+  return {
     expense_type_id: "",
     branch_id: "",
     amount: "",
     comment: "",
-  });
-  const [expenseTypeForm, setExpenseTypeForm] = useState({
+  };
+}
+
+function createBlankExpenseTypeForm(): ExpenseTypeFormState {
+  return {
     title: "",
     category_id: "",
     amount: "",
-  });
-  const [expenseCategoryForm, setExpenseCategoryForm] = useState({
+  };
+}
+
+function createBlankExpenseCategoryForm(): ExpenseCategoryFormState {
+  return {
     title: "",
     description: "",
-  });
-  const [filters, setFilters] = useState({
+  };
+}
+
+function createBlankFilters(): FilterState {
+  return {
     branch_id: "",
     status: "",
     date: todayDmy(),
     start_date: todayDmy(),
     end_date: todayDmy(),
-  });
+  };
+}
+
+export function CashflowView({ activeTab = "cashbooks" }: { activeTab?: CashflowTab }) {
+  const [loading, setLoading] = useState(false);
+  const [agents, setAgents] = useState<ApiRecord[]>([]);
+  const [cashbooks, setCashbooks] = useState<ApiRecord[]>([]);
+  const [cashIns, setCashIns] = useState<ApiRecord[]>([]);
+  const [cashOuts, setCashOuts] = useState<ApiRecord[]>([]);
+  const [expenses, setExpenses] = useState<ApiRecord[]>([]);
+  const [expenseTypes, setExpenseTypes] = useState<ApiRecord[]>([]);
+  const [expenseCategories, setExpenseCategories] = useState<ApiRecord[]>([]);
+  const [modalType, setModalType] = useState<ModalType>(null);
+  const [saving, setSaving] = useState(false);
+  const [movementForm, setMovementForm] = useState<MovementFormState>(createBlankMovementForm());
+  const [expenseForm, setExpenseForm] = useState<ExpenseFormState>(createBlankExpenseForm());
+  const [expenseTypeForm, setExpenseTypeForm] = useState<ExpenseTypeFormState>(createBlankExpenseTypeForm());
+  const [expenseCategoryForm, setExpenseCategoryForm] = useState<ExpenseCategoryFormState>(createBlankExpenseCategoryForm());
+  const [filters, setFilters] = useState<FilterState>(createBlankFilters());
 
   const agentOptions = useMemo(
     () =>
@@ -168,7 +218,7 @@ export function CashflowView({ activeTab = "cashbooks" }: { activeTab?: Cashflow
   );
 
   const loadAgents = useCallback(async () => {
-    const response = await POSTREQUEST<any>(`/admin/retail/${clientId()}/agents`, {});
+    const response = await POSTREQUEST<unknown>(`/admin/retail/${clientId()}/agents`, {});
     if (!response.ok || !successFrom(response.data)) {
       toast.error(response.error || messageFrom(response.data, "Unable to fetch branches"));
       return;
@@ -177,7 +227,7 @@ export function CashflowView({ activeTab = "cashbooks" }: { activeTab?: Cashflow
   }, []);
 
   const loadCashbooks = useCallback(async () => {
-    const response = await GETREQUEST<any>("shop/cashbook/all-shops");
+    const response = await GETREQUEST<unknown>("shop/cashbook/all-shops");
     if (!response.ok || !successFrom(response.data)) {
       toast.error(response.error || messageFrom(response.data, "Unable to fetch cashbooks"));
       setCashbooks([]);
@@ -187,7 +237,7 @@ export function CashflowView({ activeTab = "cashbooks" }: { activeTab?: Cashflow
   }, []);
 
   const loadCashIn = useCallback(async () => {
-    const response = await GETREQUEST<any>("/api/cash-in");
+    const response = await GETREQUEST<unknown>("/api/cash-in");
     if (!response.ok || !successFrom(response.data)) {
       toast.error(response.error || messageFrom(response.data, "Unable to fetch cash in"));
       setCashIns([]);
@@ -197,7 +247,7 @@ export function CashflowView({ activeTab = "cashbooks" }: { activeTab?: Cashflow
   }, []);
 
   const loadCashOut = useCallback(async () => {
-    const response = await GETREQUEST<any>("/api/cash-out");
+    const response = await GETREQUEST<unknown>("/api/cash-out");
     if (!response.ok || !successFrom(response.data)) {
       toast.error(response.error || messageFrom(response.data, "Unable to fetch cash out"));
       setCashOuts([]);
@@ -207,7 +257,7 @@ export function CashflowView({ activeTab = "cashbooks" }: { activeTab?: Cashflow
   }, []);
 
   const loadExpenses = useCallback(async () => {
-    const response = await GETREQUEST<any>("/api/expenses");
+    const response = await GETREQUEST<unknown>("/api/expenses");
     if (!response.ok || !successFrom(response.data)) {
       toast.error(response.error || messageFrom(response.data, "Unable to fetch expenses"));
       setExpenses([]);
@@ -218,8 +268,8 @@ export function CashflowView({ activeTab = "cashbooks" }: { activeTab?: Cashflow
 
   const loadExpenseSettings = useCallback(async () => {
     const [categoriesResponse, typesResponse] = await Promise.all([
-      GETREQUEST<any>("/api/expenses/categories"),
-      GETREQUEST<any>("/api/expenses/types"),
+      GETREQUEST<unknown>("/api/expenses/categories"),
+      GETREQUEST<unknown>("/api/expenses/types"),
     ]);
 
     if (!categoriesResponse.ok || !successFrom(categoriesResponse.data)) {
@@ -255,7 +305,7 @@ export function CashflowView({ activeTab = "cashbooks" }: { activeTab?: Cashflow
 
     setSaving(true);
     const endpoint = kind === "cash-in" ? "/api/cash-in/store" : "/api/cash-out/store";
-    const response = await POSTREQUEST<any>(endpoint, movementForm);
+    const response = await POSTREQUEST<unknown>(endpoint, movementForm);
     setSaving(false);
 
     if (!response.ok || !successFrom(response.data)) {
@@ -275,7 +325,7 @@ export function CashflowView({ activeTab = "cashbooks" }: { activeTab?: Cashflow
     }
 
     setSaving(true);
-    const response = await POSTREQUEST<any>("/api/expenses/store", expenseForm);
+    const response = await POSTREQUEST<unknown>("/api/expenses/store", expenseForm);
     setSaving(false);
 
     if (!response.ok || !successFrom(response.data)) {
@@ -295,7 +345,7 @@ export function CashflowView({ activeTab = "cashbooks" }: { activeTab?: Cashflow
     }
 
     setSaving(true);
-    const response = await POSTREQUEST<any>("/api/expenses/categories/store", expenseCategoryForm);
+    const response = await POSTREQUEST<unknown>("/api/expenses/categories/store", expenseCategoryForm);
     setSaving(false);
 
     if (!response.ok || !successFrom(response.data)) {
@@ -315,7 +365,7 @@ export function CashflowView({ activeTab = "cashbooks" }: { activeTab?: Cashflow
     }
 
     setSaving(true);
-    const response = await POSTREQUEST<any>("/api/expenses/types/store", expenseTypeForm);
+    const response = await POSTREQUEST<unknown>("/api/expenses/types/store", expenseTypeForm);
     setSaving(false);
 
     if (!response.ok || !successFrom(response.data)) {
@@ -328,11 +378,11 @@ export function CashflowView({ activeTab = "cashbooks" }: { activeTab?: Cashflow
     await loadExpenseSettings();
   }
 
-  async function updateCashIn(id: unknown, status: "approve" | "reject", row: AnyRecord) {
+  async function updateCashIn(id: unknown, status: "approve" | "reject", row: ApiRecord) {
     if (!window.confirm("You will not be able to undo this action")) return;
 
     setLoading(true);
-    const response = await POSTREQUEST<any>(`api/cash-in/update/${id}/${status}`, row);
+    const response = await POSTREQUEST<unknown>(`api/cash-in/update/${id}/${status}`, row);
     setLoading(false);
 
     if (!response.ok || !successFrom(response.data)) {
@@ -348,7 +398,7 @@ export function CashflowView({ activeTab = "cashbooks" }: { activeTab?: Cashflow
     if (!window.confirm("You will not be able to undo this action")) return;
 
     setLoading(true);
-    const response = await POSTREQUEST<any>(`/api/expenses/update/${id}/${status}`, {});
+    const response = await POSTREQUEST<unknown>(`/api/expenses/update/${id}/${status}`, {});
     setLoading(false);
 
     if (!response.ok || !successFrom(response.data)) {
@@ -370,7 +420,7 @@ export function CashflowView({ activeTab = "cashbooks" }: { activeTab?: Cashflow
     };
 
     setLoading(true);
-    const response = await DELETEREQUEST<any>(endpoints[kind]);
+    const response = await DELETEREQUEST<unknown>(endpoints[kind]);
     setLoading(false);
 
     if (!response.ok || !successFrom(response.data)) {
@@ -385,35 +435,27 @@ export function CashflowView({ activeTab = "cashbooks" }: { activeTab?: Cashflow
   }
 
   function openMovementModal(kind: "cash-in" | "cash-out") {
-    setMovementForm(blankMovementForm);
+    setMovementForm(createBlankMovementForm());
     setModalType(kind);
   }
 
   function closeModal() {
     setModalType(null);
-    setMovementForm(blankMovementForm);
-    setExpenseForm({ expense_type_id: "", branch_id: "", amount: "", comment: "" });
-    setExpenseTypeForm({ title: "", category_id: "", amount: "" });
-    setExpenseCategoryForm({ title: "", description: "" });
+    setMovementForm(createBlankMovementForm());
+    setExpenseForm(createBlankExpenseForm());
+    setExpenseTypeForm(createBlankExpenseTypeForm());
+    setExpenseCategoryForm(createBlankExpenseCategoryForm());
   }
 
   return (
     <div className="space-y-6 p-4">
       <PageBreadcrumb pageTitle={breadcrumbTitle[activeTab]} />
 
-      <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-950">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h1 className="text-xl font-semibold text-gray-900 dark:text-white">Cashflow</h1>
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              Manage branch cashbooks, cash-in, cash-out, expenses, and expense settings using the Nuxt banking workflows.
-            </p>
-          </div>
-          <Button type="button" variant="outline" startIcon={<RefreshCw size={16} />} onClick={() => void refreshAll()} disabled={loading}>
-            {loading ? "Loading..." : "Refresh"}
-          </Button>
-        </div>
-      </section>
+      <div className="flex justify-end">
+        <Button type="button" variant="outline" startIcon={<RefreshCw size={16} />} onClick={() => void refreshAll()} disabled={loading}>
+          {loading ? "Loading..." : "Refresh"}
+        </Button>
+      </div>
 
       <section className="rounded-lg border border-gray-200 bg-white p-2 shadow-sm dark:border-gray-800 dark:bg-gray-950">
         <div className="flex flex-wrap gap-2">
@@ -559,16 +601,16 @@ function CashbookFilters({
   onChange,
   onApply,
 }: {
-  filters: AnyRecord;
-  agents: Array<{ id: string; name: string }>;
-  onChange: (filters: any) => void;
+  filters: FilterState;
+  agents: AgentOption[];
+  onChange: StateSetter<FilterState>;
   onApply: () => void;
 }) {
   return (
     <FilterShell>
-      <SelectField label="Branch" value={filters.branch_id} onChange={(branch_id) => onChange((prev: AnyRecord) => ({ ...prev, branch_id }))} options={agents} />
-      <TextField label="Date" value={filters.date} onChange={(date) => onChange((prev: AnyRecord) => ({ ...prev, date }))} />
-      <SelectField label="Status" value={filters.status} onChange={(status) => onChange((prev: AnyRecord) => ({ ...prev, status }))} options={statusOptions} />
+      <SelectField label="Branch" value={filters.branch_id} onChange={(branch_id) => onChange((prev) => ({ ...prev, branch_id }))} options={agents} />
+      <TextField label="Date" value={filters.date} onChange={(date) => onChange((prev) => ({ ...prev, date }))} />
+      <SelectField label="Status" value={filters.status} onChange={(status) => onChange((prev) => ({ ...prev, status }))} options={statusOptions} />
       <div className="flex items-end">
         <Button type="button" onClick={onApply}>Apply</Button>
       </div>
@@ -584,10 +626,10 @@ function MovementToolbar({
   onAdd,
   onApply,
 }: {
-  filters: AnyRecord;
-  agents: Array<{ id: string; name: string }>;
+  filters: FilterState;
+  agents: AgentOption[];
   title: string;
-  onChange: (filters: any) => void;
+  onChange: StateSetter<FilterState>;
   onAdd: () => void;
   onApply: () => void;
 }) {
@@ -596,10 +638,10 @@ function MovementToolbar({
       <div className="flex items-end">
         <Button type="button" variant="outline" startIcon={<Plus size={16} />} onClick={onAdd}>Add</Button>
       </div>
-      <SelectField label="Branch" value={filters.branch_id} onChange={(branch_id) => onChange((prev: AnyRecord) => ({ ...prev, branch_id }))} options={agents} />
-      <TextField label="From" value={filters.start_date} onChange={(start_date) => onChange((prev: AnyRecord) => ({ ...prev, start_date }))} />
-      <TextField label="To" value={filters.end_date} onChange={(end_date) => onChange((prev: AnyRecord) => ({ ...prev, end_date }))} />
-      <SelectField label="Status" value={filters.status} onChange={(status) => onChange((prev: AnyRecord) => ({ ...prev, status }))} options={statusOptions} />
+      <SelectField label="Branch" value={filters.branch_id} onChange={(branch_id) => onChange((prev) => ({ ...prev, branch_id }))} options={agents} />
+      <TextField label="From" value={filters.start_date} onChange={(start_date) => onChange((prev) => ({ ...prev, start_date }))} />
+      <TextField label="To" value={filters.end_date} onChange={(end_date) => onChange((prev) => ({ ...prev, end_date }))} />
+      <SelectField label="Status" value={filters.status} onChange={(status) => onChange((prev) => ({ ...prev, status }))} options={statusOptions} />
       <div className="flex items-end">
         <Button type="button" onClick={onApply}>Apply {title}</Button>
       </div>
@@ -632,7 +674,7 @@ function SelectField({
 }: {
   label: string;
   value: string;
-  options: Array<{ id?: string; value?: string; name?: string; label?: string }>;
+  options: SelectOption[];
   onChange: (value: string) => void;
 }) {
   return (
@@ -758,19 +800,19 @@ function CashflowModal({
   onSaveExpenseCategory,
 }: {
   modalType: ModalType;
-  agents: Array<{ id: string; name: string }>;
-  expenseTypes: AnyRecord[];
-  expenseCategories: AnyRecord[];
-  movementForm: typeof blankMovementForm;
-  expenseForm: AnyRecord;
-  expenseTypeForm: AnyRecord;
-  expenseCategoryForm: AnyRecord;
+  agents: AgentOption[];
+  expenseTypes: ApiRecord[];
+  expenseCategories: ApiRecord[];
+  movementForm: MovementFormState;
+  expenseForm: ExpenseFormState;
+  expenseTypeForm: ExpenseTypeFormState;
+  expenseCategoryForm: ExpenseCategoryFormState;
   saving: boolean;
   onClose: () => void;
-  onMovementChange: (form: any) => void;
-  onExpenseChange: (form: any) => void;
-  onExpenseTypeChange: (form: any) => void;
-  onExpenseCategoryChange: (form: any) => void;
+  onMovementChange: StateSetter<MovementFormState>;
+  onExpenseChange: StateSetter<ExpenseFormState>;
+  onExpenseTypeChange: StateSetter<ExpenseTypeFormState>;
+  onExpenseCategoryChange: StateSetter<ExpenseCategoryFormState>;
   onSaveMovement: (kind: "cash-in" | "cash-out") => void;
   onSaveExpense: () => void;
   onSaveExpenseType: () => void;
@@ -789,10 +831,10 @@ function CashflowModal({
       <ModalBody>
         {modalType === "cash-in" || modalType === "cash-out" ? (
           <div className="space-y-4">
-            <FormInput label="Date" value={movementForm.date} onChange={(date) => onMovementChange((prev: AnyRecord) => ({ ...prev, date }))} />
-            <FormSelect label="Branch" value={movementForm.branch_id} options={agents} onChange={(branch_id) => onMovementChange((prev: AnyRecord) => ({ ...prev, branch_id }))} />
-            <FormInput label="Amount" value={movementForm.amount} onChange={(amount) => onMovementChange((prev: AnyRecord) => ({ ...prev, amount }))} />
-            <FormTextArea label="Comment" value={movementForm.comment} onChange={(comment) => onMovementChange((prev: AnyRecord) => ({ ...prev, comment }))} />
+            <FormInput label="Date" value={movementForm.date} onChange={(date) => onMovementChange((prev) => ({ ...prev, date }))} />
+            <FormSelect label="Branch" value={movementForm.branch_id} options={agents} onChange={(branch_id) => onMovementChange((prev) => ({ ...prev, branch_id }))} />
+            <FormInput label="Amount" value={movementForm.amount} onChange={(amount) => onMovementChange((prev) => ({ ...prev, amount }))} />
+            <FormTextArea label="Comment" value={movementForm.comment} onChange={(comment) => onMovementChange((prev) => ({ ...prev, comment }))} />
           </div>
         ) : null}
 
@@ -802,31 +844,31 @@ function CashflowModal({
               label="Expense"
               value={expenseForm.expense_type_id}
               options={expenseTypes.map((type) => ({ id: String(type.id ?? ""), name: String(type.title ?? "Untitled") }))}
-              onChange={(expense_type_id) => onExpenseChange((prev: AnyRecord) => ({ ...prev, expense_type_id }))}
+              onChange={(expense_type_id) => onExpenseChange((prev) => ({ ...prev, expense_type_id }))}
             />
-            <FormSelect label="Branch" value={expenseForm.branch_id} options={agents} onChange={(branch_id) => onExpenseChange((prev: AnyRecord) => ({ ...prev, branch_id }))} />
-            <FormInput label="Amount" value={expenseForm.amount} onChange={(amount) => onExpenseChange((prev: AnyRecord) => ({ ...prev, amount }))} />
-            <FormTextArea label="Comment" value={expenseForm.comment} onChange={(comment) => onExpenseChange((prev: AnyRecord) => ({ ...prev, comment }))} />
+            <FormSelect label="Branch" value={expenseForm.branch_id} options={agents} onChange={(branch_id) => onExpenseChange((prev) => ({ ...prev, branch_id }))} />
+            <FormInput label="Amount" value={expenseForm.amount} onChange={(amount) => onExpenseChange((prev) => ({ ...prev, amount }))} />
+            <FormTextArea label="Comment" value={expenseForm.comment} onChange={(comment) => onExpenseChange((prev) => ({ ...prev, comment }))} />
           </div>
         ) : null}
 
         {modalType === "expense-type" ? (
           <div className="space-y-4">
-            <FormInput label="Title" value={expenseTypeForm.title} onChange={(title) => onExpenseTypeChange((prev: AnyRecord) => ({ ...prev, title }))} />
+            <FormInput label="Title" value={expenseTypeForm.title} onChange={(title) => onExpenseTypeChange((prev) => ({ ...prev, title }))} />
             <FormSelect
               label="Category"
               value={expenseTypeForm.category_id}
               options={expenseCategories.map((category) => ({ id: String(category.id ?? ""), name: String(category.title ?? "Untitled") }))}
-              onChange={(category_id) => onExpenseTypeChange((prev: AnyRecord) => ({ ...prev, category_id }))}
+              onChange={(category_id) => onExpenseTypeChange((prev) => ({ ...prev, category_id }))}
             />
-            <FormInput label="Amount" value={expenseTypeForm.amount} onChange={(amount) => onExpenseTypeChange((prev: AnyRecord) => ({ ...prev, amount }))} />
+            <FormInput label="Amount" value={expenseTypeForm.amount} onChange={(amount) => onExpenseTypeChange((prev) => ({ ...prev, amount }))} />
           </div>
         ) : null}
 
         {modalType === "expense-category" ? (
           <div className="space-y-4">
-            <FormInput label="Title" value={expenseCategoryForm.title} onChange={(title) => onExpenseCategoryChange((prev: AnyRecord) => ({ ...prev, title }))} />
-            <FormTextArea label="Description" value={expenseCategoryForm.description} onChange={(description) => onExpenseCategoryChange((prev: AnyRecord) => ({ ...prev, description }))} />
+            <FormInput label="Title" value={expenseCategoryForm.title} onChange={(title) => onExpenseCategoryChange((prev) => ({ ...prev, title }))} />
+            <FormTextArea label="Description" value={expenseCategoryForm.description} onChange={(description) => onExpenseCategoryChange((prev) => ({ ...prev, description }))} />
           </div>
         ) : null}
       </ModalBody>
