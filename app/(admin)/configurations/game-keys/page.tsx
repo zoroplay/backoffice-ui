@@ -4,11 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
-import {
-  ConfigurationMetrics,
-  ConfigurationSection,
-  ConfigurationShell,
-} from "../components/ConfigurationShell";
+import { ConfigurationSection } from "../components/ConfigurationShell";
 import {
   deleteGameKey,
   fetchCasinoProviders,
@@ -17,6 +13,7 @@ import {
   type GameProvider,
   saveGameKeys,
 } from "../api";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 
 function createBlankRow(): GameKeyRow {
   return {
@@ -181,39 +178,9 @@ export default function GameKeysPage() {
   }
 
   return (
-    <ConfigurationShell
-      title="Game Key Settings"
-      description="Maintain provider-specific game integration keys with the same live load, add-row, remove-row, and bulk save flow the Nuxt page used."
-    >
-      <ConfigurationMetrics
-        metrics={[
-          {
-            label: "Keys",
-            value: String(rows.filter((row) => row.option || row.value).length),
-            detail: "Visible rows",
-          },
-          {
-            label: "Providers",
-            value: String(providers.length),
-            detail: "Loaded from casino dropdown",
-          },
-          {
-            label: "Saved Rows",
-            value: String(rows.filter((row) => row.id).length),
-            detail: "Existing keys",
-          },
-          {
-            label: "Route Parity",
-            value: "Live",
-            detail: "Nuxt endpoints restored",
-          },
-        ]}
-      />
-
-      <ConfigurationSection
-        title="Settings"
-        description="Nuxt loaded current keys, let operators add or remove rows inline, and saved the full array back to the games endpoint."
-      >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Game Key Settings" />
+      <ConfigurationSection title="Settings">
         {loading ? (
           <div className="flex min-h-[260px] items-center justify-center text-sm text-gray-500 dark:text-gray-400">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -343,6 +310,6 @@ export default function GameKeysPage() {
           </form>
         )}
       </ConfigurationSection>
-    </ConfigurationShell>
+    </div>
   );
 }

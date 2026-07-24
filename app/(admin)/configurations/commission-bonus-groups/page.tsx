@@ -1,14 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import {
   ConfigurationBadge,
-  ConfigurationMetrics,
   ConfigurationSection,
-  ConfigurationShell,
 } from "../components/ConfigurationShell";
 import {
   blankCommissionBonusGroup,
@@ -17,6 +15,7 @@ import {
   saveCommissionBonusGroups,
   type CommissionBonusGroupRow,
 } from "../api";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 
 const minimumGroupCount = 4;
 
@@ -63,26 +62,6 @@ export default function CommissionBonusGroupsPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
-
-  const totalStakeTarget = useMemo(
-    () =>
-      rows.reduce((sum, row) => {
-        const normalized = Number(
-          String(row.target_stake).replace(/[^0-9.-]+/g, "")
-        );
-        return Number.isFinite(normalized) ? sum + normalized : sum;
-      }, 0),
-    [rows]
-  );
-
-  const highestRate = useMemo(
-    () =>
-      rows.reduce((max, row) => {
-        const normalized = Number(String(row.rate).replace(/[^0-9.-]+/g, ""));
-        return Number.isFinite(normalized) ? Math.max(max, normalized) : max;
-      }, 0),
-    [rows]
-  );
 
   const loadRows = useCallback(async (initial = false) => {
     (initial ? setLoading : setRefreshing)(true);
@@ -158,41 +137,9 @@ export default function CommissionBonusGroupsPage() {
   }
 
   return (
-    <ConfigurationShell
-      title="Manage Commission Bonus Groups"
-      description="Configure commission bonus thresholds with the same editable group table, add-row workflow, and save contract the Nuxt page used."
-    >
-      <ConfigurationMetrics
-        metrics={[
-          {
-            label: "Groups",
-            value: String(rows.length),
-            detail: "Minimum of 4 required",
-          },
-          {
-            label: "Max Bonus Rate",
-            value: `${highestRate || 0}%`,
-            detail: "Highest configured rate",
-          },
-          {
-            label: "Stake Target",
-            value: totalStakeTarget
-              ? totalStakeTarget.toLocaleString()
-              : "0",
-            detail: "Combined target stake",
-          },
-          {
-            label: "Route Parity",
-            value: "Live",
-            detail: "Nuxt endpoint restored",
-          },
-        ]}
-      />
-
-      <ConfigurationSection
-        title="Bonus Groups"
-        description="Nuxt saved the full bonus group table and blocked submission when fewer than four groups existed."
-      >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Manage Commission Bonus Groups" />
+      <ConfigurationSection title="Bonus Groups">
         {loading ? (
           <div className="flex min-h-[260px] items-center justify-center text-sm text-gray-500 dark:text-gray-400">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -358,6 +305,6 @@ export default function CommissionBonusGroupsPage() {
           </form>
         )}
       </ConfigurationSection>
-    </ConfigurationShell>
+    </div>
   );
 }

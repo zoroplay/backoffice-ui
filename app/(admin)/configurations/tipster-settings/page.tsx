@@ -1,20 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
-import {
-  ConfigurationMetrics,
-  ConfigurationSection,
-  ConfigurationShell,
-} from "../components/ConfigurationShell";
+import { ConfigurationSection } from "../components/ConfigurationShell";
 import {
   blankTipsterSettingRow,
   fetchTipsterSettings,
   saveTipsterSettings,
   type TipsterSettingRow,
 } from "../api";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import { withAuth } from "@/utils/withAuth";
 
 function TipsterField({
@@ -41,26 +38,6 @@ function TipsterSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
-
-  const highestAllowedRebets = useMemo(
-    () =>
-      rows.reduce((max, row) => {
-        const count = Number(row.rebet_count);
-        return Number.isFinite(count) ? Math.max(max, count) : max;
-      }, 0),
-    [rows]
-  );
-
-  const widestBand = useMemo(
-    () =>
-      rows.reduce((max, row) => {
-        const minAmount = Number(row.min_amount);
-        const maxAmount = Number(row.max_amount);
-        if (!Number.isFinite(minAmount) || !Number.isFinite(maxAmount)) return max;
-        return Math.max(max, maxAmount - minAmount);
-      }, 0),
-    [rows]
-  );
 
   const loadRows = useCallback(async (initial = false) => {
     (initial ? setLoading : setRefreshing)(true);
@@ -123,39 +100,9 @@ function TipsterSettingsPage() {
   }
 
   return (
-    <ConfigurationShell
-      title="Tipsters Settings"
-      description="Configure stake amount bands and allowed rebet counts with the same add-row, remove-row, and full-array save behavior the Nuxt settings page used."
-    >
-      <ConfigurationMetrics
-        metrics={[
-          {
-            label: "Bands",
-            value: String(rows.length),
-            detail: "Saved as the full items array",
-          },
-          {
-            label: "Highest Rebet Count",
-            value: String(highestAllowedRebets),
-            detail: "Current upper bound",
-          },
-          {
-            label: "Widest Amount Band",
-            value: widestBand ? widestBand.toLocaleString() : "0",
-            detail: "Max range spread",
-          },
-          {
-            label: "Route Parity",
-            value: "Live",
-            detail: "GET/POST /admin/settings/tipsters",
-          },
-        ]}
-      />
-
-      <ConfigurationSection
-        title="Settings"
-        description="Nuxt allowed operators to edit the full table inline, add more rows, remove rows, and submit the complete payload as { items: [...] }."
-      >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Tipsters Settings" />
+      <ConfigurationSection title="Settings">
         {loading ? (
           <div className="flex min-h-[260px] items-center justify-center text-sm text-gray-500 dark:text-gray-400">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -262,7 +209,7 @@ function TipsterSettingsPage() {
           </form>
         )}
       </ConfigurationSection>
-    </ConfigurationShell>
+    </div>
   );
 }
 

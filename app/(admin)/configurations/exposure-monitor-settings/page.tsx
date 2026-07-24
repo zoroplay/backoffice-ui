@@ -1,20 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
-import {
-  ConfigurationMetrics,
-  ConfigurationSection,
-  ConfigurationShell,
-} from "../components/ConfigurationShell";
+import { ConfigurationSection } from "../components/ConfigurationShell";
 import {
   defaultExposureMonitorSettings,
   fetchExposureMonitorSettings,
   saveExposureMonitorSettings,
   type ExposureMonitorSettings,
 } from "../api";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 
 const refreshTimeOptions = [
   { value: "30000", label: "5 mins" },
@@ -59,13 +56,6 @@ export default function ExposureMonitorSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
-
-  const refreshLabel = useMemo(
-    () =>
-      refreshTimeOptions.find((option) => option.value === form.refresh_time)
-        ?.label ?? "Custom",
-    [form.refresh_time]
-  );
 
   const loadSettings = useCallback(async (initial = false) => {
     (initial ? setLoading : setRefreshing)(true);
@@ -115,39 +105,9 @@ export default function ExposureMonitorSettingsPage() {
   }
 
   return (
-    <ConfigurationShell
-      title="Exposure Monitor Settings"
-      description="Configure the exposure monitoring thresholds with the same live settings contract Nuxt used for display mode, amount range, notification email, completion percentage, page size, and refresh interval."
-    >
-      <ConfigurationMetrics
-        metrics={[
-          {
-            label: "Monitor Type",
-            value: form.monitor_type || "Stake / Pot Winnings",
-            detail: "Ticket display mode",
-          },
-          {
-            label: "Amount Trigger",
-            value: form.amount_range || "-",
-            detail: "Minimum amount threshold",
-          },
-          {
-            label: "Page Size",
-            value: form.page_size || "50",
-            detail: "Tickets per page",
-          },
-          {
-            label: "Refresh Interval",
-            value: refreshLabel,
-            detail: "Live list update cadence",
-          },
-        ]}
-      />
-
-      <ConfigurationSection
-        title="Exposure Monitor"
-        description="Nuxt loaded option-value rows from /admin/settings?category=exposure-monitor and saved the normalized form to /admin/settings/exposure-monitor."
-      >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Exposure Monitor Settings" />
+      <ConfigurationSection title="Exposure Monitor">
         {loading ? (
           <div className="flex min-h-[260px] items-center justify-center text-sm text-gray-500 dark:text-gray-400">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -247,6 +207,6 @@ export default function ExposureMonitorSettingsPage() {
           </form>
         )}
       </ConfigurationSection>
-    </ConfigurationShell>
+    </div>
   );
 }

@@ -6,9 +6,7 @@ import { toast } from "sonner";
 
 import {
   ConfigurationBadge,
-  ConfigurationMetrics,
   ConfigurationSection,
-  ConfigurationShell,
 } from "../components/ConfigurationShell";
 import {
   createPaymentMethod,
@@ -18,6 +16,7 @@ import {
   type PaymentMethodRecord,
   updatePaymentMethod,
 } from "../api";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 
 type PaymentMethodFormState = PaymentMethodPayload;
 
@@ -232,42 +231,10 @@ export default function PaymentMethodsPage() {
   }
 
   return (
-    <ConfigurationShell
-      title="Payment Methods Management"
-      description="Manage wallet payment providers with the same live list, detail editing, create flow, and delete flow the Nuxt settings page used."
-    >
-      <ConfigurationMetrics
-        metrics={[
-          {
-            label: "Methods",
-            value: String(methods.length),
-            detail: "Loaded from wallet settings",
-          },
-          {
-            label: "Enabled",
-            value: String(methods.filter((method) => method.status).length),
-            detail: "Currently active",
-          },
-          {
-            label: "Disbursement",
-            value: String(
-              methods.filter((method) => method.forDisbursement).length
-            ),
-            detail: "Withdrawal-capable",
-          },
-          {
-            label: "Route Parity",
-            value: "Live",
-            detail: "Nuxt endpoints restored",
-          },
-        ]}
-      />
-
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Payment Methods Management" />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr),minmax(360px,420px)]">
-        <ConfigurationSection
-          title="Payment Method Details"
-          description="Nuxt rendered provider tabs on the left and loaded the full provider detail form for the selected method."
-        >
+        <ConfigurationSection title="Payment Method Details">
           {loading ? (
             <div className="flex min-h-[320px] items-center justify-center text-sm text-gray-500 dark:text-gray-400">
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -446,10 +413,7 @@ export default function PaymentMethodsPage() {
           )}
         </ConfigurationSection>
 
-        <ConfigurationSection
-          title="Add New Payment Method"
-          description="This preserves the Nuxt create form and refreshes the live list after a successful save."
-        >
+        <ConfigurationSection title="Add New Payment Method">
           <form className="space-y-5" onSubmit={submitCreate}>
             <PaymentToggle
               label="Use for withdrawal"
@@ -547,6 +511,6 @@ export default function PaymentMethodsPage() {
           </form>
         </ConfigurationSection>
       </div>
-    </ConfigurationShell>
+    </div>
   );
 }
