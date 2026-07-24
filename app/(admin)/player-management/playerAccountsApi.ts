@@ -355,18 +355,14 @@ export async function fetchPlayerLiabilityReport() {
   return {
     balances: {
       sportRealBalance,
-      casinoRealBalance: toNumber(balances.casino_balance),
-      virtualRealBalance: toNumber(balances.virtual_balance),
-      sportBonusBalance: toNumber(balances.sport_bonus_balance),
-      casinoBonusBalance: toNumber(balances.casino_bonus_balance),
-      virtualBonusBalance: toNumber(balances.virtual_bonus_balance),
-      totalPlayerBalances:
-        sportRealBalance +
-        toNumber(balances.casino_balance) +
-        toNumber(balances.virtual_balance) +
-        toNumber(balances.sport_bonus_balance) +
-        toNumber(balances.casino_bonus_balance) +
-        toNumber(balances.virtual_bonus_balance),
+      // Preserve the Nuxt route contract: this screen exposes only the sports balance
+      // from the backend and renders the remaining balance buckets as zero.
+      casinoRealBalance: 0,
+      virtualRealBalance: 0,
+      sportBonusBalance: 0,
+      casinoBonusBalance: 0,
+      virtualBonusBalance: 0,
+      totalPlayerBalances: sportRealBalance,
     },
     fundsInTransit: {
       pendingWithdrawals: toNumber(funds.total_withdrawal),
