@@ -8,37 +8,17 @@ import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Input from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
 import Button from "@/components/ui/button/Button";
-import { getStoredToken } from "@/utils/session";
 import { withAuth } from "@/utils/withAuth";
-
-type AnyRecord = Record<string, any>;
-
-type SportOption = {
-  sport_id?: string | number;
-  sportId?: string | number;
-  id?: string | number;
-  sport_name?: string;
-  sportName?: string;
-  name?: string;
-};
-
-type TournamentOption = {
-  tournament_id?: string | number;
-  tournamentID?: string | number;
-  id?: string | number;
-  name?: string;
-  tournament_name?: string;
-  tournamentName?: string;
-};
-
-type TopTournament = {
-  id?: string | number;
-  tournament_name?: string;
-  tournamentName?: string;
-  name?: string;
-  source?: string;
-  priority?: string | number;
-};
+import {
+  createTopBet,
+  fetchTopBets,
+  fetchTopBetSports,
+  fetchTopBetTournaments,
+  removeTopBet as deleteTopBet,
+  type SportOption,
+  type TopTournament,
+  type TournamentOption,
+} from "./api";
 
 type FormState = {
   sportId: string;
@@ -60,59 +40,6 @@ const blankForm: FormState = {
   priority: "100",
 };
 
-function fixtureBase() {
-  return (
-    process.env.NEXT_PUBLIC_FIXTURE_API ||
-    process.env.NEXT_PUBLIC_FIXTURE_API_URL ||
-    process.env.NEXT_PUBLIC_BETTING_API ||
-    process.env.NEXT_PUBLIC_BETTING_API_URL ||
-    process.env.NEXT_PUBLIC_BASE_URL ||
-    ""
-  ).replace(/\/+$/, "");
-}
-
-function fixtureUrl(path: string) {
-  return `${fixtureBase()}/${path.replace(/^\/+/, "")}`;
-}
-
-function authHeaders(json = true) {
-  const headers: Record<string, string> = {
-    "client-code": process.env.NEXT_PUBLIC_CLIENT_CODE ?? "",
-    "SBE-Client-ID": process.env.NEXT_PUBLIC_CLIENT_ID ?? "",
-    "sbe-client-id": process.env.NEXT_PUBLIC_CLIENT_ID ?? "",
-  };
-  const token = getStoredToken();
-
-  if (json) headers["Content-Type"] = "application/json";
-  if (token) headers.Authorization = token;
-  return headers;
-}
-
-async function requestFixture<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(fixtureUrl(path), {
-    ...init,
-    headers: {
-      ...authHeaders(init?.body instanceof FormData ? false : true),
-      ...(init?.headers ?? {}),
-    },
-  });
-  const body = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    throw new Error(body?.message || body?.error || `Request failed with status ${response.status}`);
-  }
-
-  return body as T;
-}
-
-function listFrom(value: unknown): AnyRecord[] {
-  if (Array.isArray(value)) return value;
-  const record = value && typeof value === "object" ? (value as AnyRecord) : {};
-  if (Array.isArray(record.data)) return record.data;
-  if (Array.isArray(record.data?.data)) return record.data.data;
-  return [];
-}
-
 function sportId(sport: SportOption) {
   return String(sport.sport_id ?? sport.sportId ?? sport.id ?? "");
 }
@@ -131,16 +58,6 @@ function tournamentLabel(tournament: TournamentOption | TopTournament) {
 
 function topTournamentId(item: TopTournament) {
   return String(item.id ?? "");
-}
-
-function isCreated(value: unknown) {
-  const record = value && typeof value === "object" ? (value as AnyRecord) : {};
-  return record.status_code === 201 || record.success === true;
-}
-
-function isDeleted(value: unknown) {
-  const record = value && typeof value === "object" ? (value as AnyRecord) : {};
-  return record.status_code === 200 || record.success === true;
 }
 
 function TopBetsPage() {
@@ -164,13 +81,11 @@ function TopBetsPage() {
   );
 
   const loadTopBets = useCallback(async () => {
-    const body = await requestFixture<any>("/top_tournament");
-    setTopTournaments(listFrom(body) as TopTournament[]);
+    setTopTournaments(await fetchTopBets());
   }, []);
 
   const loadSports = useCallback(async () => {
-    const body = await requestFixture<any>("/sports");
-    setSports(listFrom(body) as SportOption[]);
+    setSports(await fetchTopBetSports());
   }, []);
 
   const loadInitialData = useCallback(async () => {
@@ -196,8 +111,7 @@ function TopBetsPage() {
 
     setLoadingTournaments(true);
     try {
-      const body = await requestFixture<any>(`/tournaments/${nextSportId}`);
-      setTournaments(listFrom(body) as TournamentOption[]);
+      setTournaments(await fetchTopBetTournaments(nextSportId));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to load tournaments");
     } finally {
@@ -221,15 +135,7 @@ function TopBetsPage() {
         source: form.source,
         priority: Number.parseInt(form.priority, 10) || 0,
       };
-      const body = await requestFixture<any>("/top_tournament", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-
-      if (!isCreated(body)) {
-        toast.error("An error occured");
-        return;
-      }
+      await createTopBet(payload);
 
       toast.success(`${tournamentLabel(selectedTournament)} has been added to top bets`);
       setForm(blankForm);
@@ -252,12 +158,7 @@ function TopBetsPage() {
 
     setRemovingId(id);
     try {
-      const body = await requestFixture<any>(`/top_tournament/${id}`, { method: "DELETE" });
-
-      if (!isDeleted(body)) {
-        toast.error("An error occured");
-        return;
-      }
+      await deleteTopBet(id);
 
       toast.success("Item has been removed");
       setTopTournaments((current) => current.filter((topBet) => topTournamentId(topBet) !== id));
