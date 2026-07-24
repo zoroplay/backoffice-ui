@@ -1,48 +1,41 @@
-import {
-  BankingBadge,
-  BankingMetrics,
-  BankingPageShell,
-  BankingSection,
-  BankingTable,
-  money,
-} from "../../components/BankingPageShell";
+"use client";
 
-const defconRows = [
-  { id: "DEF-001", branch: "Lagos Main Branch", cashbook: money(340000), expected: money(350000), variance: money(-10000), level: "Watch" },
-  { id: "DEF-002", branch: "Abuja Branch", cashbook: money(370000), expected: money(370000), variance: money(0), level: "Normal" },
-  { id: "DEF-003", branch: "Kano Branch", cashbook: money(215000), expected: money(260000), variance: money(-45000), level: "Critical" },
+import Link from "next/link";
+
+import { BankingPageShell, BankingSection } from "../../components/BankingPageShell";
+
+const cashflowTabs = [
+  { label: "CashBooks", href: "/banking/cashflow/cash-books" },
+  { label: "Cash In", href: "/banking/cashflow/cash-in" },
+  { label: "Cash Out", href: "/banking/cashflow/cash-out" },
+  { label: "Expenses", href: "/banking/cashflow/expenses" },
+  { label: "Deductions", href: "/banking/cashflow/deductions" },
+  { label: "Standings", href: "/banking/cashflow/standings" },
+  { label: "Settings", href: "/banking/cashflow/settings" },
 ];
 
 export default function DefconPage() {
   return (
     <BankingPageShell
       title="Defcon"
-      description="Monitor cashflow variance and operational alert levels for branch finance control."
+      description="The source Nuxt route is a cashflow tab shell with no implemented Defcon workflow. This React route preserves that in-progress navigation state instead of inventing unsupported branch variance logic."
     >
-      <BankingMetrics metrics={[
-        { label: "Branches", value: "3", detail: "Monitored" },
-        { label: "Critical", value: "1", detail: "Immediate action" },
-        { label: "Watch", value: "1", detail: "Variance review" },
-        { label: "Normal", value: "1", detail: "Balanced" },
-      ]} />
-      <BankingSection title="Defcon Status">
-        <BankingTable
-          columns={[
-            { label: "Branch", key: "branch" },
-            { label: "Cashbook", key: "cashbook", align: "right" },
-            { label: "Expected", key: "expected", align: "right" },
-            { label: "Variance", key: "variance", align: "right" },
-            { label: "Level", key: "level" },
-          ]}
-          rows={defconRows.map((item) => ({
-            ...item,
-            level: (
-              <BankingBadge tone={item.level === "Critical" ? "danger" : item.level === "Watch" ? "warning" : "success"}>
-                {item.level}
-              </BankingBadge>
-            ),
-          }))}
-        />
+      <BankingSection title="Cashflow Tabs">
+        <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-4 dark:border-gray-800">
+          {cashflowTabs.map((tab) => (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
+            >
+              {tab.label}
+            </Link>
+          ))}
+        </div>
+
+        <div className="rounded-md border border-dashed border-gray-300 bg-gray-50 px-6 py-16 text-center text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400">
+          ...
+        </div>
       </BankingSection>
     </BankingPageShell>
   );
