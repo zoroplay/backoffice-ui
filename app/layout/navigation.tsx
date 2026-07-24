@@ -9,7 +9,6 @@ import {
   GiftBoxIcon,
   GridIcon,
   GroupIcon,
-  LockIcon,
   PencilIcon,
   PlugInIcon,
   ShootingStarIcon,
@@ -59,7 +58,6 @@ export const navItems: NavItem[] = [
     permission: "Reporting and BI",
     subItems: [
       { name: "Gaming Activities", path: "/report/gaming_activities" },
-      { name: "Network Sales", path: "/report/network_sales" },
       { name: "Online Sales", path: "/report/online_sales" },
       { name: "Net Cash Report", path: "/report/net_cash_report" },
       { name: "Retail Cash Report", path: "/report/retail_cash_report" },
@@ -73,10 +71,7 @@ export const navItems: NavItem[] = [
     permission: "Tickets",
     subItems: [
       { name: "Quick Bet Search", path: "/tickets/bet-search" },
-      { name: "Ticket On Hold", path: "/tickets/ticket-on-hold", permission: "Tickets on Hold" },
-      { name: "Open Bet (Sports)", path: "/tickets/open_bet" },
       { name: "Bets History", path: "/tickets/bets-history" },
-      { name: "Pending Cashout Bets", path: "/tickets/pending-cashout-bets" },
       { name: "Exposure Monitor", path: "/tickets/exposure-monitor", permission: "Exposure monitor" },
     ],
   },
@@ -167,8 +162,8 @@ export const navItems: NavItem[] = [
     name: "Pools Management",
     subItems: [
       { name: "Fixtures", path: "/pools-management/fixtures" },
-      { name: "Tickets", path: "/pools-management/tickets" },
-      { name: "Coupon Tickets", path: "/pools-management/coupon-tickets" },
+      { name: "Tickets", path: "/pools-management/sales-overview" },
+      { name: "Coupon Tickets", path: "/pools-management/coupon-sales" },
     ],
   },
   {
@@ -203,6 +198,7 @@ export const navItems: NavItem[] = [
       { name: "Users", path: "/user-management/users", permission: "User Management" },
       { name: "Roles & Permissions", path: "/user-management/roles-permissions", permission: "Roles and Permissions" },
       { name: "Activity Logs", path: "/user-management/activity-logs", permission: "Activity Logs" },
+      { name: "Change Password", path: "/change-password" },
     ],
   },
 ];
@@ -216,16 +212,13 @@ export const othersItems: NavItem[] = [
       { name: "Commission Settings", path: "/configurations/commission-settings", permission: "Configurations" },
       { name: "Commission Bonus Groups", path: "/configurations/commission-bonus-groups", permission: "Configurations" },
       { name: "Payment Methods", path: "/configurations/payment-methods", permission: "Configurations" },
+      { name: "Priority Settings", path: "/configurations/sport-priorities", permission: "Configurations" },
+      { name: "Market Settings", path: "/configurations/market-settings", permission: "Configurations" },
       { name: "Game Keys", path: "/configurations/game-keys", permission: "Configurations" },
       { name: "Tipster Settings", path: "/configurations/tipster-settings", permission: "Tipster Settings" },
       { name: "Exposure Monitor Settings", path: "/configurations/exposure-monitor-settings", permission: "Exposure Monitor Settings" },
       { name: "Trust Threshold", path: "/configurations/trust-threshold", permission: "Configurations" },
     ],
-  },
-  {
-    icon: <LockIcon />,
-    name: "Change Password",
-    path: "/change-password",
   },
 ];
 
