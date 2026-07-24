@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import type { Range } from "react-date-range";
 import { toast } from "sonner";
@@ -10,7 +10,6 @@ import { DataTable } from "@/components/tables/DataTable";
 import type { Agency } from "@/app/(admin)/network/agency-list/columns";
 import {
   asRecord,
-  clientId,
   emptyPagination,
   formatDate,
   paginationFrom,
@@ -18,7 +17,6 @@ import {
   type AnyRecord,
   type Pagination,
 } from "@/app/(admin)/tickets/components/ticketApiHelpers";
-import { useSearch } from "@/context/SearchContext";
 import { POSTREQUEST } from "@/utils/base_request";
 
 const defaultDateRange: Range = {
@@ -43,50 +41,18 @@ interface ActivityLogsTabProps {
   agent: Agency;
 }
 
-function ActivityLogsTab({ agentId, agent }: ActivityLogsTabProps) {
+function ActivityLogsTab({ agentId }: ActivityLogsTabProps) {
   const [rows, setRows] = useState<ActivityLog[]>([]);
-  const [filteredRows, setFilteredRows] = useState<ActivityLog[]>([]);
   const [dateRange, setDateRange] = useState<Range>(defaultDateRange);
   const [pagination, setPagination] = useState<Pagination>(emptyPagination);
   const [loading, setLoading] = useState(false);
-  const { query, setPlaceholder, resetPlaceholder, resetQuery } = useSearch();
 
   const columns = useMemo<ColumnDef<ActivityLog>[]>(
     () => [
       { accessorKey: "id", header: "ID" },
       { accessorKey: "date", header: "Date" },
       { accessorKey: "clientType", header: "Client Type" },
-      { accessorKey: "username", header: "Username" },
-      { accessorKey: "action", header: "Action" },
-      { accessorKey: "ipAddress", header: "IP Address" },
-      {
-        accessorKey: "description",
-        header: "Description",
-        meta: { cellClassName: "text-left" },
-      },
     ],
-    []
-  );
-
-  const applyClientSearch = useCallback(
-    (sourceRows: ActivityLog[], value: string) => {
-      const searchTerm = value.trim().toLowerCase();
-      if (!searchTerm) return sourceRows;
-
-      return sourceRows.filter((row) =>
-        [
-          row.id,
-          row.clientType,
-          row.username,
-          row.action,
-          row.ipAddress,
-          row.description,
-        ]
-          .join(" ")
-          .toLowerCase()
-          .includes(searchTerm)
-      );
-    },
     []
   );
 
@@ -95,13 +61,9 @@ function ActivityLogsTab({ agentId, agent }: ActivityLogsTabProps) {
     const to = range.endDate ? formatPayloadDate(range.endDate, "end") : "";
 
     setLoading(true);
-    const response = await POSTREQUEST<any>(`user/account/login-history?page=${page}`, {
+    const response = await POSTREQUEST<unknown>(`user/account/login-history?page=${page}`, {
       from,
       to,
-      username: agent.username,
-      userId: agentId,
-      agentId,
-      clientId: clientId(),
     });
     setLoading(false);
 
@@ -114,26 +76,12 @@ function ActivityLogsTab({ agentId, agent }: ActivityLogsTabProps) {
     const rowsSource = extractRows(response.data);
     const mappedRows = rowsSource.map(mapLogRow);
     setRows(mappedRows);
-    setFilteredRows(applyClientSearch(mappedRows, query));
     setPagination(paginationFrom(extractPaginationSource(response.data), page, mappedRows.length));
   }
 
   useEffect(() => {
-    setPlaceholder("Search by ID, username, action, IP, or client type");
-
-    return () => {
-      resetPlaceholder();
-      resetQuery();
-    };
-  }, [resetPlaceholder, resetQuery, setPlaceholder]);
-
-  useEffect(() => {
     if (agentId) void loadLogs(1);
   }, [agentId]);
-
-  useEffect(() => {
-    setFilteredRows(applyClientSearch(rows, query));
-  }, [applyClientSearch, query, rows]);
 
   const applyFilters = () => {
     void loadLogs(1);
@@ -141,7 +89,6 @@ function ActivityLogsTab({ agentId, agent }: ActivityLogsTabProps) {
 
   const clearFilters = () => {
     setDateRange(defaultDateRange);
-    resetQuery();
     void loadLogs(1, defaultDateRange);
   };
 
@@ -162,11 +109,11 @@ function ActivityLogsTab({ agentId, agent }: ActivityLogsTabProps) {
             Activity Logs
           </h3>
           <span className="text-sm text-gray-500 dark:text-gray-400">
-            {loading ? "Loading" : `${filteredRows.length.toLocaleString()} shown`}
+            {loading ? "Loading" : `${rows.length.toLocaleString()} shown`}
           </span>
         </div>
         <div className="p-5">
-          <DataTable columns={columns} data={filteredRows} />
+          <DataTable columns={columns} data={rows} />
         </div>
         <PaginationSummary pagination={pagination} loading={loading} onPage={(page) => void loadLogs(page)} />
       </section>
