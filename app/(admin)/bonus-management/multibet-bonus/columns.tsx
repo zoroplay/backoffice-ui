@@ -6,6 +6,7 @@ export type MultibetBonus = {
   id: string;
   numberOfEvents: number;
   bonusPercentage: number;
+  maxBonusPayout: number;
   type: "Onliners" | "Shop";
   raw?: Record<string, unknown>;
 };
@@ -29,6 +30,14 @@ export const columns: ColumnDef<MultibetBonus>[] = [
     cell: ({ row }) => {
       const percentage = row.getValue("bonusPercentage") as number;
       return <span className="font-medium">{percentage} %</span>;
+    },
+  },
+  {
+    accessorKey: "maxBonusPayout",
+    header: "Max Bonus Payout",
+    cell: ({ row }) => {
+      const amount = row.getValue("maxBonusPayout") as number;
+      return <span className="font-medium">₦{amount.toLocaleString("en-NG")}</span>;
     },
   },
 ];

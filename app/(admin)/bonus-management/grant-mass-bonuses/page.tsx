@@ -13,7 +13,7 @@ import Input from "@/components/form/input/InputField";
 import { withAuth } from "@/utils/withAuth";
 import { reactSelectStyles } from "@/utils/reactSelectStyles";
 import { useTheme } from "@/context/ThemeContext";
-import { bonusesApi, normalizeApiError } from "@/lib/api";
+import { bonusesApi, normalizeApiError, playerApi } from "@/lib/api";
 import { TableFilterToolbar } from "@/components/common/TableFilterToolbar";
 
 import { columns, MassBonusPlayer } from "./columns";
@@ -22,14 +22,6 @@ type FilterOption = {
   value: string;
   label: string;
 };
-
-const segmentTypeOptions: FilterOption[] = [
-  { value: "1", label: "Players registered, no deposit" },
-  { value: "2", label: "Players deposited" },
-  { value: "3", label: "Players deposit count" },
-  { value: "4", label: "Players bet amount" },
-  { value: "5", label: "Players bet amount and bet type" },
-];
 
 const today = new Date();
 const defaultDateRange: Range = {
@@ -119,13 +111,37 @@ function GrantMassBonusesPage() {
   const { theme } = useTheme();
   const [filteredData, setFilteredData] = useState<MassBonusPlayer[]>([]);
   const [dateRange, setDateRange] = useState<Range>(defaultDateRange);
-  const [segmentType, setSegmentType] = useState<FilterOption | null>(segmentTypeOptions[0]);
+  const [segmentOptions, setSegmentOptions] = useState<FilterOption[]>([]);
+  const [segmentType, setSegmentType] = useState<FilterOption | null>(null);
   const [selectedBonus, setSelectedBonus] = useState<FilterOption | null>(null);
   const [bonusOptions, setBonusOptions] = useState<FilterOption[]>([]);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [amount, setAmount] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const loadSegmentOptions = useCallback(async () => {
+    try {
+      const response = await playerApi.getPlayerSegments();
+      const root = (response as { data?: unknown })?.data ?? response;
+      const list = Array.isArray(root) ? root : [];
+      const options = list
+        .map((item) => {
+          const row = (item ?? {}) as Record<string, unknown>;
+          const id = toText(row.id).trim();
+          const label = toText(row.title ?? row.name).trim();
+          if (!id || !label) return null;
+          return { value: id, label };
+        })
+        .filter((item): item is FilterOption => Boolean(item));
+      setSegmentOptions(options);
+      setSegmentType((current) => current ?? options[0] ?? null);
+    } catch (err) {
+      const apiError = normalizeApiError(err);
+      toast.error(apiError.message ?? "Failed to load player segments");
+      setSegmentOptions([]);
+      setSegmentType(null);
+    }
+  }, []);
 
   const loadBonusOptions = useCallback(async () => {
     try {
@@ -181,8 +197,13 @@ function GrantMassBonusesPage() {
   );
 
   useEffect(() => {
-    void Promise.all([loadBonusOptions(), fetchPlayers("1")]);
-  }, [fetchPlayers, loadBonusOptions]);
+    void Promise.all([loadBonusOptions(), loadSegmentOptions()]);
+  }, [loadBonusOptions, loadSegmentOptions]);
+
+  useEffect(() => {
+    if (!segmentType?.value) return;
+    void fetchPlayers(segmentType.value);
+  }, [fetchPlayers, segmentType?.value]);
 
   const selectedPlayers = useMemo(() => {
     return Object.keys(rowSelection)
@@ -192,16 +213,24 @@ function GrantMassBonusesPage() {
   }, [filteredData, rowSelection]);
 
   const handleSearch = async () => {
-    await fetchPlayers(segmentType?.value ?? "1");
+    if (!segmentType?.value) {
+      toast.error("Please select a player segment");
+      return;
+    }
+    await fetchPlayers(segmentType.value);
   };
 
   const handleClearFilters = async () => {
     setDateRange(defaultDateRange);
-    setSegmentType(segmentTypeOptions[0]);
+    setSegmentType(segmentOptions[0] ?? null);
     setSelectedBonus(null);
     setAmount("");
     setRowSelection({});
-    await fetchPlayers("1");
+    if (segmentOptions[0]?.value) {
+      await fetchPlayers(segmentOptions[0].value);
+    } else {
+      setFilteredData([]);
+    }
   };
 
   const handleGrantBonus = async () => {
@@ -257,7 +286,7 @@ function GrantMassBonusesPage() {
           onClear: handleClearFilters,
         }}
         selectProps={{
-          options: segmentTypeOptions,
+          options: segmentOptions,
           placeholder: "Select Segment Type",
           value: segmentType,
           onChange: (val) => setSegmentType((val as FilterOption | null) ?? null),

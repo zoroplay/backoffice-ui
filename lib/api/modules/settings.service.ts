@@ -43,6 +43,7 @@ export type PaymentMethodRecord = {
   provider: string;
   secretKey: string;
   publicKey: string;
+  liveKey?: string;
   merchantId?: string;
   baseUrl: string;
   status: number;
@@ -54,6 +55,7 @@ export type CreatePaymentMethodPayload = {
   provider: string;
   publicKey: string;
   secretKey: string;
+  liveKey?: string;
   merchantId?: string;
   baseUrl: string;
   forDisbursement: number;
@@ -67,6 +69,7 @@ export type UpdatePaymentMethodPayload = {
   provider: string;
   secretKey: string;
   publicKey: string;
+  liveKey?: string;
   merchantId?: string;
   baseUrl: string;
   forDisbursement: number;
@@ -103,6 +106,32 @@ export type SaveGameKeysPayload = {
     option: string;
     value: string;
   }>;
+};
+
+export type SmsSettingRecord = {
+  settingsID?: string;
+  clientId: number;
+  displayName: string;
+  gatewayName: string;
+  senderID: string;
+  apiKey: string;
+  username: string;
+  password: string;
+  status: boolean;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+};
+
+export type SaveSmsSettingsPayload = {
+  settingsID?: string; // include for update
+  clientId?: number;
+  displayName: string;
+  gatewayName: string;
+  senderID: string;
+  apiKey: string;
+  username: string;
+  password: string;
+  enable: boolean;
 };
 
 export const settingsApi = {
@@ -204,6 +233,23 @@ export const settingsApi = {
       newApiClient.post(`/admin/games/add-game-key`, {
         clientId: payload.clientId ?? inputClientId,
         keys: payload.keys,
+      })
+    );
+  },
+
+  getSmsSettings(inputClientId: number = clientId) {
+    return unwrapData(
+      newApiClient.get(
+        `/admin/sms/settings?client_id=${encodeURIComponent(inputClientId)}`
+      )
+    );
+  },
+
+  saveSmsSettings(payload: SaveSmsSettingsPayload, inputClientId: number = clientId) {
+    return unwrapData(
+      newApiClient.post(`/admin/sms/settings`, {
+        ...payload,
+        clientId: payload.clientId ?? inputClientId,
       })
     );
   },

@@ -38,6 +38,22 @@ export interface UpdateCmsPagePayload {
   slug: string;
 }
 
+export interface SaveMessagePayload {
+  title: string;
+  clientId: number;
+  content: string;
+  segment?: string;
+  segmentId?: string | number;
+  segment_id?: string | number;
+  imageUrl?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface UpdateMessagePayload extends SaveMessagePayload {
+  id: string | number;
+}
+
 export const cmsApi = {
   // Pages
   getPages(inputClientId: number = clientId) {
@@ -96,15 +112,25 @@ export const cmsApi = {
   },
 
   // Messaging
-  saveMessage(payload: unknown) {
+  saveMessage(payload: SaveMessagePayload) {
+    const { segmentId, segment_id, segment, ...restPayload } = payload;
+    const mappedSegment =
+      (segment ?? segmentId ?? segment_id ?? "")
+        .toString()
+        .trim() || "all";
+
     return unwrapData(
-      newApiClient.post(`/admin/create-message`, payload)
+      newApiClient.post(`/admin/create-message`, {
+        ...restPayload,
+        clientId: restPayload.clientId ?? clientId,
+        segment: mappedSegment,
+      })
     );
   },
 
   fetchMessages() {
     return unwrapData(
-      newApiClient.get(`/admin/messages`)
+      newApiClient.get(`/admin/messages?clientId=${encodeURIComponent(String(clientId))}`)
     );
   },
 
@@ -120,9 +146,39 @@ export const cmsApi = {
     );
   },
 
-  updateMessage(payload: unknown) {
+  updateMessage(payload: UpdateMessagePayload) {
+    const { segmentId, segment_id, segment, ...restPayload } = payload;
+    const mappedSegment =
+      (segment ?? segmentId ?? segment_id ?? "")
+        .toString()
+        .trim() || "all";
+
     return unwrapData(
-      newApiClient.put(`/admin/message`, payload)
+      newApiClient.put(`/admin/message`, {
+        ...restPayload,
+        clientId: restPayload.clientId ?? clientId,
+        segment: mappedSegment,
+      })
+    );
+  },
+
+  sendMessage(payload: {
+    messageId?: string;
+    title?: string;
+    description?: string;
+    userId?: string | number;
+    userIds?: Array<string | number>;
+    clientId?: number;
+  }) {
+    return unwrapData(
+      newApiClient.post(`/admin/send-message`, {
+        clientId: payload.clientId ?? clientId,
+        messageId: payload.messageId,
+        title: payload.title ?? "",
+        description: payload.description ?? "",
+        userId: payload.userId,
+        userIds: payload.userIds ?? [],
+      })
     );
   },
 };

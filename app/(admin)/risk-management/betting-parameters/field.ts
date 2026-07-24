@@ -48,6 +48,12 @@ export const fieldGroups: FieldGroup[] = [
        prefix: "₦",
      },
      {
+       key: "maxBonusPayout",
+       label: "Max Bonus Payout",
+       type: "number",
+       prefix: "₦",
+     },
+     {
        key: "maxOddLength",
        label: "Max Odd Length",
        type: "number",

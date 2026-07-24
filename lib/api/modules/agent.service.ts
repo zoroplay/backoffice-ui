@@ -43,6 +43,8 @@ export type GetCommissionsPayload = {
   provider: string;
   from: string;
   to: string;
+  agentType?: "agent" | "super-agent";
+  commissionMode?: "default" | "ggr" | "multiple";
 };
 
 export const agentsApi = {
@@ -88,8 +90,19 @@ export const agentsApi = {
   },
   getWeeklyCommissions(payload: GetCommissionsPayload) {
     const page = payload.page ?? 1;
+    const agentType = payload.agentType ?? "super-agent";
+    const mode = payload.commissionMode ?? "default";
+    const endpoint =
+      agentType === "agent"
+        ? mode === "ggr"
+          ? "ggr-commission"
+          : mode === "multiple"
+            ? "multiple-commission"
+            : "agent-commission"
+        : "super-agent-commission";
+
     return unwrapData(
-      newApiClient.post(`/commission/${clientId}/get-commissions?page=${page}`, {
+      newApiClient.post(`/commission/${clientId}/${endpoint}?page=${page}`, {
         provider: payload.provider,
         from: payload.from,
         to: payload.to,
@@ -98,15 +111,20 @@ export const agentsApi = {
   },
   getPaidCommissions(payload: GetCommissionsPayload) {
     const page = payload.page ?? 1;
+    const agentType = payload.agentType ?? "";
     return unwrapData(
       newApiClient.get(
         `/commission/${clientId}/paid?page=${page}&from=${encodeURIComponent(
           payload.from
-        )}&to=${encodeURIComponent(payload.to)}&provider=${encodeURIComponent(
-          payload.provider
-        )}`
+        )}&to=${encodeURIComponent(payload.to)}&provider=${encodeURIComponent(payload.provider)}&agent_type=${encodeURIComponent(agentType)}`
       )
     );
+  },
+  payWeeklyCommissions(
+    payload: { data: Array<Record<string, unknown>> },
+    payoutType: "ggr-commissions-payout" | "multiple-commission-payout" | "commission-payout"
+  ) {
+    return unwrapData(newApiClient.post(`/commission/${clientId}/${payoutType}`, payload));
   },
   getPowerBonusCommissions(payload: Omit<GetCommissionsPayload, "provider">) {
     const page = payload.page ?? 1;

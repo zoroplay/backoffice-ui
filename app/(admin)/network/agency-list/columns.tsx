@@ -5,6 +5,7 @@ import { DollarSign, Lock, Check, Send, Users } from "lucide-react";
 import Link from "next/link";
 import Badge from "@/components/ui/badge/Badge";
 import Button from "@/components/ui/button/Button";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export type Agency = {
   id?: string;
@@ -35,6 +36,28 @@ const formatCurrency = (amount: number) => {
 };
 
 const baseColumns: ColumnDef<Agency>[] = [
+  {
+    id: "select",
+    header: ({ table }) => (
+      <Checkbox
+        checked={
+          table.getFilteredRowModel().rows.length > 0 &&
+          table.getIsAllPageRowsSelected()
+        }
+        onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+        aria-label="Select all rows"
+      />
+    ),
+    cell: ({ row }) => (
+      <Checkbox
+        checked={row.getIsSelected()}
+        onCheckedChange={(value) => row.toggleSelected(!!value)}
+        aria-label="Select row"
+      />
+    ),
+    enableSorting: false,
+    enableHiding: false,
+  },
   {
     accessorKey: "username",
     header: "Username",

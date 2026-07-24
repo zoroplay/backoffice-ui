@@ -2,24 +2,18 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import {
-  Area,
-  CartesianGrid,
-  ComposedChart,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-  Bar,
-} from "recharts";
-
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import { DateRangeFilter, defaultDateRange } from "@/components/common/DateRangeFilter";
 import { FilterActions } from "@/components/common/FilterActions";
-import { DataTable } from "@/components/tables/DataTable";
-import Badge from "@/components/ui/badge/Badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useTheme } from "@/context/ThemeContext";
+import { dashboardApi } from "@/lib/api";
+import { withAuth } from "@/utils/withAuth";
+import type { Range } from "react-date-range";
+import { LoadingState } from "@/components/common/LoadingState";
+import { DashboardSummaryCards } from "@/components/dashboard/DashboardSummaryCards";
+import { DashboardProductTabs } from "@/components/dashboard/DashboardProductTabs";
+import { DashboardChart } from "@/components/dashboard/DashboardChart";
+import { DashboardSidebarCards } from "@/components/dashboard/DashboardSidebarCards";
 import { useTheme } from "@/context/ThemeContext";
 import { dashboardApi } from "@/lib/api";
 import { withAuth } from "@/utils/withAuth";
@@ -348,104 +342,18 @@ function Dashboard() {
     void loadTabData(dateRange);
   };
 
-  const renderFinancialCards = (rows: DashboardFinancialRow[]) => (
-    <div className="grid gap-3 sm:grid-cols-2">
-      {rows.map((metric) => (
-        <div
-          key={metric.label}
-          className="group relative overflow-hidden rounded-xl border border-gray-100 bg-gradient-to-br from-white via-white to-gray-50 p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg dark:border-gray-800 dark:from-gray-900 dark:via-gray-950 dark:to-gray-900"
-        >
-          <div className="relative flex flex-col gap-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-              {metric.label}
-            </p>
-            <p className="text-xl font-semibold text-gray-900 dark:text-gray-100">
-              {metric.value}
-            </p>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-
-  const productColumns = useMemo<ColumnDef<DashboardProductRow>[]>(
-    () => [
-      {
-        accessorKey: "product",
-        header: "Product",
-        cell: ({ row }) => (
-          <span className="font-semibold text-gray-900 dark:text-gray-100">
-            {row.original.product}
-          </span>
-        ),
-      },
-      {
-        accessorKey: "turnover",
-        header: "Turnover",
-        cell: ({ getValue }) => currencyFormatter.format(getValue<number>()),
-      },
-      {
-        accessorKey: "margin",
-        header: "Margin %",
-        cell: ({ getValue }) => percentFormatter(getValue<number>()),
-      },
-      {
-        accessorKey: "ggr",
-        header: "GGR",
-        cell: ({ getValue }) => currencyFormatter.format(getValue<number>()),
-      },
-      {
-        accessorKey: "bonusGiven",
-        header: "Bonus Given",
-        cell: ({ getValue }) => currencyFormatter.format(getValue<number>()),
-      },
-      {
-        accessorKey: "bonusSpent",
-        header: "Bonus Spent",
-        cell: ({ getValue }) => currencyFormatter.format(getValue<number>()),
-      },
-      {
-        accessorKey: "ngr",
-        header: "NGR",
-        cell: ({ getValue }) => currencyFormatter.format(getValue<number>()),
-      },
-    ],
-    [currencyFormatter]
-  );
-
-  const summaryCards = useMemo(() => {
-    const totals = overallRows.reduce(
-      (acc, row) => {
-        acc.turnover += row.turnover;
-        acc.ggr += row.ggr;
-        acc.bonusSpent += row.bonusSpent;
-        acc.ngr += row.ngr;
-        return acc;
-      },
-      { turnover: 0, ggr: 0, bonusSpent: 0, ngr: 0 }
-    );
-
-    return [
-      { id: "turnover", label: "Total Turnover", value: currencyFormatter.format(totals.turnover) },
-      { id: "ggr", label: "Gross Gaming Revenue", value: currencyFormatter.format(totals.ggr) },
-      { id: "bonus", label: "Bonus Spent", value: currencyFormatter.format(totals.bonusSpent) },
-      { id: "ngr", label: "Net Gaming Revenue", value: currencyFormatter.format(totals.ngr) },
-    ];
-  }, [currencyFormatter, overallRows]);
-
-  const productTabs = useMemo(
-    () => [
-      { key: "overall" as const, rows: overallRows },
-      { key: "sport" as const, rows: sportRows },
-      { key: "agents" as const, rows: agentRows },
-      { key: "mobile" as const, rows: mobileRows },
-    ],
-    [overallRows, sportRows, agentRows, mobileRows]
-  );
-
   return (
     <div className="space-y-6 p-4">
       <PageBreadcrumb pageTitle="Home · Dashboard" />
+
+      {/* <div>
+        <button
+          onClick={demo}
+          className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
+        >
+          Run Demo
+        </button>
+      </div> */}
 
       <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-950">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -482,181 +390,33 @@ function Dashboard() {
 
       {isLoadingDashboard ? <LoadingState className="py-8" /> : null}
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {summaryCards.map((metric) => (
-          <div
-            key={metric.id}
-            className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-950"
-          >
-            <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
-              {metric.label}
-            </p>
-            <p className="mt-3 text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-100">
-              {metric.value}
-            </p>
-          </div>
-        ))}
-      </div>
+      <DashboardSummaryCards metrics={summaryCards} />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,2.3fr),minmax(0,1fr)]">
         <div className="space-y-6 min-w-0">
-          <div className="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
-            <Tabs
-              value={activeProductTab}
-              onValueChange={(value) => setActiveProductTab(value as DashboardProductTabKey)}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4 dark:border-gray-800">
-                <div>
-                  <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">
-                    Product Turnover Snapshot
-                  </h3>
-                </div>
-                <TabsList className="hidden gap-2 rounded-full border border-gray-200 bg-transparent p-1 md:flex dark:border-gray-800">
-                  {(["overall", "sport", "agents", "mobile"] as DashboardProductTabKey[]).map(
-                    (tab) => (
-                      <TabsTrigger
-                        key={tab}
-                        value={tab}
-                        className="rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 transition data-[state=active]:bg-brand-500 data-[state=active]:text-white dark:text-gray-400 dark:data-[state=active]:bg-brand-400 dark:data-[state=active]:text-gray-950"
-                      >
-                        {productLabelMap[tab]}
-                      </TabsTrigger>
-                    )
-                  )}
-                </TabsList>
-              </div>
-              {productTabs.map((tab) => (
-                <TabsContent key={tab.key} value={tab.key} className="px-5 pb-5 pt-4">
-                  {isLoadingTabs ? (
-                    <LoadingState className="py-8" />
-                  ) : (
-                    <DataTable columns={productColumns} data={tab.rows} />
-                  )}
-                </TabsContent>
-              ))}
-            </Tabs>
-          </div>
+          <DashboardProductTabs
+            activeTab={activeProductTab}
+            onTabChange={setActiveProductTab}
+            productTabs={productTabs}
+            columns={productColumns}
+            isLoading={isLoadingTabs}
+          />
 
-          <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-950">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">
-                  Overall Turnover (YTD)
-                </h3>
-              </div>
-              <Badge variant="light" color="info" size="sm">
-                Live API
-              </Badge>
-            </div>
-            <div className="mt-5 h-[320px] w-full min-w-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
-                  <CartesianGrid stroke={chartGridColor} strokeDasharray="4 6" />
-                  <XAxis
-                    dataKey="month"
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fill: chartAxisColor, fontSize: 12 }}
-                    dy={10}
-                  />
-                  <YAxis
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fill: chartAxisColor, fontSize: 12 }}
-                  />
-                  <Tooltip
-                    cursor={{
-                      fill: isDark
-                        ? "rgba(148, 163, 184, 0.08)"
-                        : "rgba(59, 130, 246, 0.08)",
-                    }}
-                    contentStyle={{
-                      background: chartTooltipBg,
-                      border: `1px solid ${chartTooltipBorder}`,
-                      borderRadius: "12px",
-                    }}
-                  />
-                  <Legend iconType="circle" wrapperStyle={{ paddingTop: 12 }} />
-                  <Bar dataKey="sport" fill="#2563eb" radius={[6, 6, 0, 0]} name="Sport" />
-                  <Area
-                    type="monotone"
-                    dataKey="casino"
-                    stroke="#7c3aed"
-                    fill="rgba(124, 58, 237, 0.18)"
-                    strokeWidth={2}
-                    name="Casino"
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="games"
-                    stroke="#16a34a"
-                    fill="rgba(22, 163, 74, 0.18)"
-                    strokeWidth={2}
-                    name="Games"
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="virtual"
-                    stroke="#f97316"
-                    fill="rgba(249, 115, 22, 0.18)"
-                    strokeWidth={2}
-                    name="Virtual"
-                  />
-                </ComposedChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
+          <DashboardChart
+            data={chartData}
+            isDark={isDark}
+            chartAxisColor={chartAxisColor}
+            chartGridColor={chartGridColor}
+            chartTooltipBg={chartTooltipBg}
+            chartTooltipBorder={chartTooltipBorder}
+          />
         </div>
 
-        <div className="space-y-6 min-w-0">
-          <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-950">
-            <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">
-              Realtime Data
-            </h3>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {[
-                { label: "Online Players", value: String(realtimeData.onlinePlayers) },
-                { label: "New Players", value: String(realtimeData.newPlayers) },
-                { label: "Total Players", value: String(realtimeData.totalPlayers) },
-              ].map((metric) => (
-                <div
-                  key={metric.label}
-                  className="rounded-xl border border-gray-100 p-4 shadow-sm dark:border-gray-800"
-                >
-                  <span className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                    {metric.label}
-                  </span>
-                  <p className="mt-3 text-xl font-semibold text-gray-900 dark:text-gray-100">
-                    {metric.value}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-950">
-            <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">
-              Open Bets
-            </h3>
-            <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
-              Open bets API is currently unavailable.
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-950">
-            <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">
-              Financial Performance
-            </h3>
-            <div className="mt-4">{renderFinancialCards(financialCards)}</div>
-          </div>
-
-          <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-950">
-            <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100">
-              Player Balances
-            </h3>
-            <div className="mt-4">{renderFinancialCards(balanceCards)}</div>
-          </div>
-        </div>
+        <DashboardSidebarCards
+          realtimeData={realtimeData}
+          financialCards={financialCards}
+          balanceCards={balanceCards}
+        />
       </div>
     </div>
   );

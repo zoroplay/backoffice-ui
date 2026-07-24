@@ -57,6 +57,41 @@ type GetPlayerTransactionsParams = {
   clientId?: number;
 };
 
+export type PlayerSegmentRecord = {
+  id: number | string;
+  title: string;
+  minOdd?: number | string;
+  minSelection?: number | string;
+  message?: string;
+  createdBy?: string | null;
+  clientId?: number;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+  [key: string]: unknown;
+};
+
+export type UpdatePlayerSegmentPayload = {
+  clientId?: number;
+  title: string;
+  minOdd: number | string;
+  minSelection: number | string;
+  message: string;
+  id: number | string;
+};
+
+export type CreatePlayerSegmentPayload = {
+  clientId?: number;
+  title: string;
+  minOdd: number | string;
+  minSelection: number | string;
+  message: string;
+  name?: string;
+  display_name?: string;
+  discription?: string;
+  is_admin?: boolean;
+  id?: string | number;
+};
+
 export const playerApi = {
   searchPlayers(payload: PlayerSearchPayload) {
     return unwrapData(
@@ -90,10 +125,31 @@ export const playerApi = {
       newApiClient.get(`/admin/players/update-status/${id}?status=${status}`)
     );
   },  
-  getPlayerSegments(){
+  getPlayerSegments(inputClientId: number = Number(clientId)) {
    return unwrapData(
-     newApiClient.get(`/admin/player-management/segments?clientId=${clientId}`)
+     newApiClient.get(`/admin/player-management/segments?clientId=${encodeURIComponent(inputClientId)}`)
    );
+  },
+  updatePlayerSegment(payload: UpdatePlayerSegmentPayload, inputClientId: number = Number(clientId)) {
+    return unwrapData(
+      newApiClient.post(`/admin/player-management/segments`, {
+        ...payload,
+        clientId: payload.clientId ?? inputClientId,
+      })
+    );
+  },
+  createPlayerSegment(payload: CreatePlayerSegmentPayload, inputClientId: number = Number(clientId)) {
+    return unwrapData(
+      newApiClient.post(`/admin/player-management/segments`, {
+        ...payload,
+        clientId: payload.clientId ?? inputClientId,
+      })
+    );
+  },
+  deletePlayerSegment(segmentId: number | string) {
+    return unwrapData(
+      newApiClient.delete(`/admin/player-management/segment/${encodeURIComponent(String(segmentId))}/delete`)
+    );
   },
   getRegistrationReport(page: number, payload: PlayerRegistrationReportPayload) {
     return unwrapData(

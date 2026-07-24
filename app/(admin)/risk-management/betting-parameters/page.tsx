@@ -147,6 +147,8 @@ const mapApiToForm = (
           fallback.minimumAvailableCredit
         : fallback.minimumAvailableCredit,
     maxPayout: readString(payload, [periodKey("max_payout")]) ?? fallback.maxPayout,
+    maxBonusPayout:
+      readString(payload, [periodKey("max_bonus_payout")]) ?? fallback.maxBonusPayout,
     maxOddLength:
       readString(payload, [periodKey("max_single_odd_length"), periodKey("max_combi_odd_length")]) ??
       fallback.maxOddLength,
@@ -239,6 +241,7 @@ const mapFormToApiPayload = (
     [periodKey("min_withdrawal")]: formValues.minimumWithdrawal,
     [periodKey("max_withdrawal")]: formValues.maximumWithdrawal,
     [periodKey("max_payout")]: formValues.maxPayout,
+    [periodKey("max_bonus_payout")]: formValues.maxBonusPayout,
     [periodKey("max_single_odd_length")]: formValues.maxOddLength,
     [periodKey("max_combi_odd_length")]: formValues.maxOddLength,
     [periodKey("single_min")]: formValues.singleStakeMin,

@@ -30,6 +30,7 @@ export const PaymentMethodForm: React.FC<PaymentMethodFormProps> = ({
     providerName: "",
     apiSecretKey: "",
     apiPublicKey: "",
+    liveKey: "",
     merchantId: "",
     baseUrl: "",
     ...initialValues,
@@ -44,6 +45,7 @@ export const PaymentMethodForm: React.FC<PaymentMethodFormProps> = ({
       providerName: "",
       apiSecretKey: "",
       apiPublicKey: "",
+      liveKey: "",
       merchantId: "",
       baseUrl: "",
       ...initialValues,
@@ -154,7 +156,19 @@ export const PaymentMethodForm: React.FC<PaymentMethodFormProps> = ({
         </div>
       </div>
 
-       <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-2">
+        <div className="space-y-2">
+          <label className="text-sm font-semibold text-gray-700 dark:text-gray-200">
+            Live Key
+          </label>
+          <input
+            type="text"
+            className={inputClassName}
+            value={formValues.liveKey ?? ""}
+            onChange={(e) => handleChange("liveKey", e.target.value)}
+            placeholder="live_..."
+          />
+        </div>
         <div className="space-y-2">
           <label className="text-sm font-semibold text-gray-700 dark:text-gray-200">
             Merchant ID
@@ -167,6 +181,9 @@ export const PaymentMethodForm: React.FC<PaymentMethodFormProps> = ({
             placeholder="Optional"
           />
         </div>
+      </div>
+
+      <div className="grid gap-6">
         <div className="space-y-2">
           <label className="text-sm font-semibold text-gray-700 dark:text-gray-200">
             Base URL

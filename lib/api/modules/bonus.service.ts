@@ -107,6 +107,43 @@ export type SaveAccaBonusPayload = {
   items: AccaBonusItem[];
 };
 
+export type PowerBonusTierPayload = {
+  minSelections: number;
+  maxSelections: number;
+  rateLowMargin: number;
+  rateHighMargin: number;
+};
+
+export type CreatePowerBonusConfigurationPayload = {
+  provider: string;
+  targetStake: number;
+  startDate: string;
+  endDate: string;
+  isActive: boolean;
+  tiers: PowerBonusTierPayload[];
+};
+
+export type UpdatePowerBonusConfigurationPayload = Partial<CreatePowerBonusConfigurationPayload>;
+
+export type AssignAgentToPowerBonusPayload = {
+  agentId: string;
+  powerBonusId: string;
+  provider: string;
+};
+
+export type PowerBonusCalculationPayload = {
+  provider: string;
+  from: string;
+  to: string;
+  agentId?: string;
+};
+
+export type PowerBonusPayoutPayload = {
+  provider: string;
+  from: string;
+  to: string;
+};
+
 export const bonusesApi = {
   // Power Bonus Configurations
   getPowerBonusConfigurations() {
@@ -115,20 +152,26 @@ export const bonusesApi = {
     );
   },
 
-  createPowerBonusConfiguration(payload: Record<string, unknown>) {
+  createPowerBonusConfiguration(payload: CreatePowerBonusConfigurationPayload) {
     return unwrapData(
       newApiClient.post(`/commission/${clientId}/power-bonus/create-configuration`, payload)
     );
   },
 
-  updatePowerBonusConfiguration(id: string | number, payload: Record<string, unknown>) {
+  updatePowerBonusConfiguration(id: string | number, payload: UpdatePowerBonusConfigurationPayload) {
     return unwrapData(
       newApiClient.patch(`/commission/${clientId}/power-bonus/update-configuration/${id}`, payload)
     );
   },
 
+  deletePowerBonusConfiguration(id: string | number) {
+    return unwrapData(
+      newApiClient.delete(`/commission/${clientId}/power-bonus/delete-configuration/${id}`)
+    );
+  },
+
   // Agent Assignments
-  assignAgentToPowerBonus(payload: { agentId: string; powerBonusId: string; provider: string }) {
+  assignAgentToPowerBonus(payload: AssignAgentToPowerBonusPayload) {
     return unwrapData(
       newApiClient.post(`/commission/${clientId}/power-bonus/assign-agent`, payload)
     );
@@ -147,20 +190,20 @@ export const bonusesApi = {
   },
 
   // Calculations & Dashboard
-  calculatePowerBonusForAgent(payload: { provider: string; from: string; to: string; agentId?: string }) {
+  calculatePowerBonusForAgent(payload: PowerBonusCalculationPayload) {
     return unwrapData(
       newApiClient.post(`/commission/${clientId}/power-bonus/calculate-for-agent`, payload)
     );
   },
 
-  getPowerBonusDashboard(payload: { provider: string; from: string; to: string; agentId?: string }) {
+  getPowerBonusDashboard(payload: PowerBonusCalculationPayload) {
     return unwrapData(
       newApiClient.post(`/commission/${clientId}/power-bonus/dashboard`, payload)
     );
   },
 
   // Payout
-  payPowerBonusToAgents(payload: { provider: string; from: string; to: string }) {
+  payPowerBonusToAgents(payload: PowerBonusPayoutPayload) {
     return unwrapData(
       newApiClient.post(`/commission/${clientId}/power-bonus/pay`, payload)
     );

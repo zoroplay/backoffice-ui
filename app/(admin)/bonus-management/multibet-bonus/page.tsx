@@ -70,6 +70,7 @@ const toMultibetBonus = (item: ApiAccaBonusItem): MultibetBonus => ({
   id: toText(item.id),
   numberOfEvents: toNumber(item.ticket_length),
   bonusPercentage: toNumber(item.bonus),
+  maxBonusPayout: toNumber(item.max_bonus_payout ?? item.maxBonusPayout ?? 0),
   type: sectionToTab(item.section),
   raw: item as Record<string, unknown>,
 });
@@ -84,6 +85,7 @@ function MultibetBonusPage() {
 
   const [numberOfEvents, setNumberOfEvents] = useState("");
   const [bonusPercentage, setBonusPercentage] = useState("");
+  const [maxBonusPayout, setMaxBonusPayout] = useState("");
 
   const loadBonuses = useCallback(async () => {
     setIsLoading(true);
@@ -122,6 +124,7 @@ function MultibetBonusPage() {
             ticket_length: item.numberOfEvents,
             min_odd: toNumber(raw.min_odd, 0),
             bonus: String(item.bonusPercentage),
+            max_bonus_payout: item.maxBonusPayout,
             created: (raw.created as Record<string, unknown>) ?? {},
             updated: (raw.updated as Record<string, unknown>) ?? {},
             ticketLength: item.numberOfEvents,
@@ -136,6 +139,7 @@ function MultibetBonusPage() {
     setEditingBonus(bonus);
     setNumberOfEvents(bonus.numberOfEvents.toString());
     setBonusPercentage(bonus.bonusPercentage.toString());
+    setMaxBonusPayout(bonus.maxBonusPayout.toString());
     setIsAdding(true);
   };
 
@@ -160,6 +164,7 @@ function MultibetBonusPage() {
     setEditingBonus(null);
     setNumberOfEvents("");
     setBonusPercentage("");
+    setMaxBonusPayout("");
     setIsAdding(true);
   };
 
@@ -168,21 +173,30 @@ function MultibetBonusPage() {
     setEditingBonus(null);
     setNumberOfEvents("");
     setBonusPercentage("");
+    setMaxBonusPayout("");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!numberOfEvents || !bonusPercentage) {
-      alert("Please fill in all fields");
+    if (!numberOfEvents || !bonusPercentage || !maxBonusPayout) {
+      toast.error("Please fill in all fields");
       return;
     }
 
     const events = parseInt(numberOfEvents, 10);
     const percentage = parseFloat(bonusPercentage);
+    const payout = parseFloat(maxBonusPayout);
 
-    if (Number.isNaN(events) || Number.isNaN(percentage) || events < 1 || percentage < 0) {
-      alert("Please enter valid numbers");
+    if (
+      Number.isNaN(events) ||
+      Number.isNaN(percentage) ||
+      Number.isNaN(payout) ||
+      events < 1 ||
+      percentage < 0 ||
+      payout < 0
+    ) {
+      toast.error("Please enter valid numbers");
       return;
     }
 
@@ -191,7 +205,7 @@ function MultibetBonusPage() {
     const nextSectionItems = editingBonus
       ? sectionItems.map((item) =>
           item.id === editingBonus.id
-            ? { ...item, numberOfEvents: events, bonusPercentage: percentage }
+            ? { ...item, numberOfEvents: events, bonusPercentage: percentage, maxBonusPayout: payout }
             : item
         )
       : [
@@ -200,6 +214,7 @@ function MultibetBonusPage() {
             id: `new-${Date.now()}`,
             numberOfEvents: events,
             bonusPercentage: percentage,
+            maxBonusPayout: payout,
             type: activeTab,
             raw: {
               client_id: clientId,
@@ -274,6 +289,20 @@ function MultibetBonusPage() {
                   min={0}
                   step={0.01}
                 />
+              </div>
+              <div className="flex items-end gap-2">
+                <div className="w-full">
+                  <Label htmlFor="maxBonusPayout">Max Bonus Payout</Label>
+                  <Input
+                    id="maxBonusPayout"
+                    type="number"
+                    placeholder="e.g. 500000"
+                    value={maxBonusPayout}
+                    onChange={(e) => setMaxBonusPayout(e.target.value)}
+                    min={0}
+                    step={0.01}
+                  />
+                </div>
               </div>
               <div className="flex items-end gap-2">
                 <Button type="submit" disabled={isMutating} className="bg-blue-500 hover:bg-blue-600 text-white">

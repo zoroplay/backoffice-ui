@@ -33,6 +33,7 @@ const toPaymentMethodRows = (payload: unknown): PaymentMethod[] => {
     providerName: row.provider ?? "",
     apiSecretKey: row.secretKey ?? "",
     apiPublicKey: row.publicKey ?? "",
+    liveKey: row.liveKey ?? "",
     merchantId: row.merchantId ?? "",
     baseUrl: row.baseUrl ?? "",
   }));
@@ -86,6 +87,7 @@ export default function PaymentMethodsPage() {
             provider: values.providerName,
             secretKey: values.apiSecretKey,
             publicKey: values.apiPublicKey,
+            liveKey: values.liveKey,
             merchantId: values.merchantId,
             baseUrl: values.baseUrl,
             forDisbursement: values.useForWithdrawal ? 1 : 0,
@@ -104,6 +106,7 @@ export default function PaymentMethodsPage() {
             provider: values.providerName,
             publicKey: values.apiPublicKey,
             secretKey: values.apiSecretKey,
+            liveKey: values.liveKey,
             merchantId: values.merchantId,
             baseUrl: values.baseUrl,
             forDisbursement: values.useForWithdrawal ? 1 : 0,
@@ -149,7 +152,7 @@ export default function PaymentMethodsPage() {
         accessorKey: "displayTitle",
         header: "Display Title",
         cell: ({ row }) => (
-          <div className="flex flex-col">
+          <div className="flex flex-col items-center text-center">
             <span className="font-semibold text-gray-900 dark:text-gray-100">
               {row.original.displayTitle}
             </span>
@@ -178,7 +181,7 @@ export default function PaymentMethodsPage() {
         accessorKey: "useForWithdrawal",
         header: "Withdrawal",
         cell: ({ row }) => (
-          <div className="flex gap-2">
+          <div className="flex justify-center gap-2">
             {row.original.useForWithdrawal && (
               <Badge variant="light" color="info" size="xs">
                 Available
@@ -196,7 +199,7 @@ export default function PaymentMethodsPage() {
         accessorKey: "baseUrl",
         header: "Base URL",
         cell: ({ getValue }) => (
-          <span className="text-sm text-gray-600 dark:text-gray-400 truncate max-w-[200px] block">
+          <span className="text-sm text-gray-600 dark:text-gray-400 truncate max-w-[200px] block mx-auto text-center">
             {getValue<string>() || "-"}
           </span>
         ),
@@ -205,14 +208,16 @@ export default function PaymentMethodsPage() {
         id: "actions",
         header: "Actions",
         cell: ({ row }) => (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => handleEditClick(row.original)}
-            startIcon={<Edit2 className="h-3.5 w-3.5" />}
-          >
-            Edit
-          </Button>
+          <div className="flex justify-center">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleEditClick(row.original)}
+              startIcon={<Edit2 className="h-3.5 w-3.5" />}
+            >
+              Edit
+            </Button>
+          </div>
         ),
       },
     ],

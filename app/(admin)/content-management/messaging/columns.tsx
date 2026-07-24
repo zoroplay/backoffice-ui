@@ -6,13 +6,14 @@ import Button from "@/components/ui/button/Button";
 
 export interface Message {
   id: string;
+  clientId?: string;
   title: string;
   content: string;
+  segment?: string;
   image?: string;
   segmentId?: string;
   segmentName?: string;
   status?: string;
-  createdAt?: string;
 }
 
 export type MessageRow = Message;
@@ -28,6 +29,15 @@ export const columns: ColumnDef<MessageRow>[] = [
     accessorKey: "title",
     header: "Title",
     cell: ({ row }) => <span className="font-semibold text-gray-900 dark:text-gray-100">{row.original.title}</span>,
+  },
+  {
+    accessorKey: "segment",
+    header: "Segment",
+    cell: ({ row }) => (
+      <span className="text-sm text-gray-600 dark:text-gray-300">
+        {row.original.segment || "-"}
+      </span>
+    ),
   },
   {
     accessorKey: "image",

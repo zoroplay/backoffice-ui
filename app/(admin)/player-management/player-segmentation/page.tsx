@@ -9,11 +9,13 @@ import Button from "@/components/ui/button/Button";
 import { Modal } from "@/components/ui/modal";
 import { useSearch } from "@/context/SearchContext";
 import { withAuth } from "@/utils/withAuth";
+import { normalizeApiError, playerApi } from "@/lib/api";
+import { apiEnv } from "@/lib/api/env";
+import { toast } from "sonner";
 
 import {
   PlayerSegment,
   SegmentPlayer,
-  playerSegments as initialSegments,
 } from "./data";
 import { createColumns } from "./columns";
 
@@ -32,8 +34,8 @@ const bonusOptions = [
 ];
 
 function PlayerSegmentationPage() {
-  const [segments, setSegments] = useState<PlayerSegment[]>(initialSegments);
-  const [filteredSegments, setFilteredSegments] = useState<PlayerSegment[]>(initialSegments);
+  const [segments, setSegments] = useState<PlayerSegment[]>([]);
+  const [isLoadingSegments, setIsLoadingSegments] = useState(false);
 
   const [isSegmentModalOpen, setSegmentModalOpen] = useState(false);
   const [segmentForm, setSegmentForm] = useState<SegmentFormState>({
@@ -65,6 +67,62 @@ function PlayerSegmentationPage() {
     });
   }, []);
 
+  const toSegment = useCallback((item: unknown): PlayerSegment | null => {
+    const row = item && typeof item === "object" ? (item as Record<string, unknown>) : null;
+    if (!row) return null;
+
+    const id = String(row.id ?? "").trim();
+    const title = String(row.title ?? row.name ?? "").trim();
+    const minOddValue = Number(row.minOdd ?? 0);
+    const minSelectionValue = Number(row.minSelection ?? 0);
+
+    if (!id || !title || Number.isNaN(minOddValue) || Number.isNaN(minSelectionValue)) {
+      return null;
+    }
+
+    return {
+      id,
+      name: title,
+      minOdd: minOddValue,
+      minSelection: minSelectionValue,
+      createdBy: String(row.createdBy ?? "System"),
+      errorMessage: String(row.message ?? row.errorMessage ?? ""),
+      players: [],
+    };
+  }, []);
+
+  const loadSegments = useCallback(async () => {
+    try {
+      setIsLoadingSegments(true);
+      const response = await playerApi.getPlayerSegments(Number(apiEnv.clientId));
+      const payload =
+        response && typeof response === "object" && (response as { data?: unknown }).data !== undefined
+          ? (response as { data?: unknown }).data
+          : response;
+
+      let rows: unknown[] = [];
+      if (Array.isArray(payload)) {
+        rows = payload;
+      } else if (payload && typeof payload === "object") {
+        const record = payload as Record<string, unknown>;
+        const looksLikeSingleSegment = record.id !== undefined || record.title !== undefined;
+        rows = looksLikeSingleSegment ? [record] : Object.values(record);
+      }
+
+      const mapped = rows
+        .map((row) => toSegment(row))
+        .filter((segment): segment is PlayerSegment => Boolean(segment));
+
+      setSegments(mapped);
+    } catch (error) {
+      const apiError = normalizeApiError(error);
+      toast.error(apiError.message ?? "Failed to load segments");
+      setSegments([]);
+    } finally {
+      setIsLoadingSegments(false);
+    }
+  }, [toSegment]);
+
   const handleAddSegment = useCallback(() => {
     resetSegmentForm();
     setSegmentModalOpen(true);
@@ -88,7 +146,18 @@ function PlayerSegmentationPage() {
   }, []);
 
   const handleDeleteSegment = useCallback((id: string) => {
-    setSegments((prev) => prev.filter((segment) => segment.id !== id));
+    const run = async () => {
+      try {
+        await playerApi.deletePlayerSegment(id);
+        setSegments((prev) => prev.filter((segment) => segment.id !== id));
+        toast.success("Segment deleted");
+      } catch (error) {
+        const apiError = normalizeApiError(error);
+        toast.error(apiError.message ?? "Failed to delete segment");
+      }
+    };
+
+    void run();
   }, []);
 
   useEffect(() => {
@@ -100,18 +169,17 @@ function PlayerSegmentationPage() {
   }, [resetPlaceholder, setPlaceholder]);
 
   useEffect(() => {
-    const trimmed = query.trim().toLowerCase();
-    if (!trimmed) {
-      setFilteredSegments(segments);
-      return;
-    }
+    void loadSegments();
+  }, [loadSegments]);
 
-    setFilteredSegments(
-      segments.filter((segment) =>
-        [segment.name, segment.createdBy]
-          .map((field) => field.toLowerCase())
-          .some((field) => field.includes(trimmed))
-      )
+  const filteredSegments = useMemo(() => {
+    const trimmed = query.trim().toLowerCase();
+    if (!trimmed) return segments;
+
+    return segments.filter((segment) =>
+      [segment.name, segment.createdBy]
+        .map((field) => field.toLowerCase())
+        .some((field) => field.includes(trimmed))
     );
   }, [query, segments]);
 
@@ -125,7 +193,7 @@ function PlayerSegmentationPage() {
     [handleDeleteSegment, handleEditSegment, handleManagePlayers]
   );
 
-  function handleSegmentSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSegmentSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     const minOdd = parseFloat(segmentForm.minOdd);
@@ -135,36 +203,41 @@ function PlayerSegmentationPage() {
       return;
     }
 
-    if (segmentForm.id) {
-      setSegments((prev) =>
-        prev.map((segment) =>
-          segment.id === segmentForm.id
-            ? {
-                ...segment,
-                name: segmentForm.name.trim(),
-                minOdd,
-                minSelection,
-                errorMessage: segmentForm.errorMessage,
-              }
-            : segment
-        )
-      );
-    } else {
-      const newSegment: PlayerSegment = {
-        id: `seg-${Date.now()}`,
-        name: segmentForm.name.trim(),
-        minOdd,
-        minSelection,
-        createdBy: "You",
-        errorMessage: segmentForm.errorMessage,
-        players: [],
-      };
+    try {
+      if (segmentForm.id) {
+        const parsedId = Number(segmentForm.id);
+        await playerApi.updatePlayerSegment({
+          id: Number.isFinite(parsedId) ? parsedId : segmentForm.id,
+          clientId: Number(apiEnv.clientId),
+          title: segmentForm.name.trim(),
+          minOdd,
+          minSelection,
+          message: segmentForm.errorMessage.trim(),
+        });
+        toast.success("Segment updated");
+      } else {
+        await playerApi.createPlayerSegment({
+          name: "",
+          display_name: "",
+          discription: "",
+          is_admin: false,
+          id: "",
+          clientId: Number(apiEnv.clientId),
+          title: segmentForm.name.trim(),
+          minOdd: String(minOdd),
+          minSelection: String(minSelection),
+          message: segmentForm.errorMessage.trim(),
+        });
+        toast.success("Segment created");
+      }
 
-      setSegments((prev) => [newSegment, ...prev]);
+      await loadSegments();
+      setSegmentModalOpen(false);
+      resetSegmentForm();
+    } catch (error) {
+      const apiError = normalizeApiError(error);
+      toast.error(apiError.message ?? "Failed to save segment");
     }
-
-    setSegmentModalOpen(false);
-    resetSegmentForm();
   }
 
   const visiblePlayers: SegmentPlayer[] = useMemo(() => {
@@ -205,7 +278,7 @@ function PlayerSegmentationPage() {
        <span className="flex items-center gap-1 mb-2 text-gray-500 dark:text-gray-400">  <Info className="h-4 w-4" />
         <p className="text-sm text-gray-500 dark:text-gray-400">Use the global search to filter by Name or Created By. </p>
       </span>      
-      <DataTable columns={columns} data={filteredSegments} />
+      <DataTable columns={columns} data={filteredSegments} loading={isLoadingSegments} />
 
       {/* Add / Edit Segment */}
       <Modal isOpen={isSegmentModalOpen} onClose={() => setSegmentModalOpen(false)} className="!max-w-lg">

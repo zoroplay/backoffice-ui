@@ -7,6 +7,7 @@ export interface BettingParameters {
   maximumWithdrawal: string;
   minimumAvailableCredit?: string;
   maxPayout: string;
+  maxBonusPayout: string;
   maxOddLength: string;
   singleStakeMin: string;
   singleStakeMax: string;
@@ -41,6 +42,7 @@ export const defaultBettingParameters: BettingParametersState = {
       minimumWithdrawal: "100",
       maximumWithdrawal: "1000000",
       maxPayout: "10000000",
+      maxBonusPayout: "1000000",
       maxOddLength: "1000000",
       singleStakeMin: "100",
       singleStakeMax: "1000000",
@@ -67,6 +69,7 @@ export const defaultBettingParameters: BettingParametersState = {
       minimumWithdrawal: "200",
       maximumWithdrawal: "1500000",
       maxPayout: "12000000",
+      maxBonusPayout: "1200000",
       maxOddLength: "1200000",
       singleStakeMin: "150",
       singleStakeMax: "1200000",
@@ -96,6 +99,7 @@ export const defaultBettingParameters: BettingParametersState = {
       maximumWithdrawal: "1000000",
       minimumAvailableCredit: "25000",
       maxPayout: "10000000",
+      maxBonusPayout: "1000000",
       maxOddLength: "1000000",
       singleStakeMin: "100",
       singleStakeMax: "1000000",
@@ -123,6 +127,7 @@ export const defaultBettingParameters: BettingParametersState = {
       maximumWithdrawal: "1200000",
       minimumAvailableCredit: "30000",
       maxPayout: "12000000",
+      maxBonusPayout: "1200000",
       maxOddLength: "1200000",
       singleStakeMin: "150",
       singleStakeMax: "1200000",

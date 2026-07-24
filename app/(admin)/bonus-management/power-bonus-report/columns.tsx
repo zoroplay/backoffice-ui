@@ -1,13 +1,24 @@
 "use client";
 
 import { ColumnDef } from "@tanstack/react-table";
-import { PowerBonusConfig, AgentAssignment, DashboardRow } from "./data";
+import { PowerBonusConfig, AgentAssignment, DashboardRow, BonusTier } from "./data";
 import Badge from "@/components/ui/badge/Badge";
 import Button from "@/components/ui/button/Button";
 import { Edit2, Trash2, CheckCircle2, XCircle } from "lucide-react";
+import { formatDateTime } from "./utils";
+
+type ConfigColumnActions = {
+  onEdit: (config: PowerBonusConfig) => void;
+  onDelete: (config: PowerBonusConfig) => void;
+  isDeletingConfig?: boolean;
+};
 
 // 1. Configuration Columns
-export const configColumns: ColumnDef<PowerBonusConfig>[] = [
+export const getConfigColumns = ({
+  onEdit,
+  onDelete,
+  isDeletingConfig = false,
+}: ConfigColumnActions): ColumnDef<PowerBonusConfig>[] => [
   {
     accessorKey: "id",
     header: "ID",
@@ -27,8 +38,8 @@ export const configColumns: ColumnDef<PowerBonusConfig>[] = [
     header: "Period",
     cell: ({ row }) => (
       <div className="text-xs text-gray-500">
-        <div>{row.original.startDate}</div>
-        <div>to {row.original.endDate}</div>
+        <div>{formatDateTime(row.original.startDate)}</div>
+        <div>to {formatDateTime(row.original.endDate)}</div>
       </div>
     ),
   },
@@ -49,19 +60,25 @@ export const configColumns: ColumnDef<PowerBonusConfig>[] = [
     header: "Tiers",
     cell: ({ getValue }) => (
       <Badge variant="light" color="neutral" className="font-medium bg-gray-50 border border-gray-200">
-        {getValue<any[]>().length} Tiers
+        {getValue<BonusTier[]>().length} Tiers
       </Badge>
     ),
   },
   {
     id: "action",
     header: "Action",
-    cell: () => (
+    cell: ({ row }) => (
       <div className="flex items-center justify-center gap-2">
-        <Button variant="outline" size="sm" className="p-2 h-auto">
+        <Button variant="outline" size="sm" className="p-2 h-auto" onClick={() => onEdit(row.original)}>
           <Edit2 className="h-3.5 w-3.5" />
         </Button>
-        <Button variant="outline" size="sm" className="p-2 h-auto text-error-600">
+        <Button
+          variant="outline"
+          size="sm"
+          className="p-2 h-auto text-error-600"
+          onClick={() => onDelete(row.original)}
+          disabled={isDeletingConfig}
+        >
           <Trash2 className="h-3.5 w-3.5" />
         </Button>
       </div>

@@ -7,6 +7,7 @@ export type PaymentMethod = {
   providerName: string;
   apiSecretKey: string;
   apiPublicKey: string;
+  liveKey: string;
   merchantId: string;
   baseUrl: string;
 };

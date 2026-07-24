@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import type { RowSelectionState } from "@tanstack/react-table";
 import type { GroupBase } from "react-select";
 import { Info, Send } from "lucide-react";
 
@@ -85,6 +86,8 @@ function AgencyListPage() {
   const [messageOptions, setMessageOptions] = useState<MessageOption[]>([]);
   const [selectedMessageId, setSelectedMessageId] = useState("");
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
+  const [isSubmittingSend, setIsSubmittingSend] = useState(false);
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
 
   const { query, resetQuery, setPlaceholder, resetPlaceholder } = useSearch();
 
@@ -188,6 +191,7 @@ function AgencyListPage() {
         );
 
         setRows(mapped);
+        setRowSelection({});
         setTotal(toNumber(payload?.data?.meta?.total));
         setTotalPages(toNumber(payload?.data?.meta?.lastPage) || 1);
       } catch (err) {
@@ -195,6 +199,7 @@ function AgencyListPage() {
         const apiError = normalizeApiError(err);
         setError(apiError.message ?? "Failed to fetch agencies");
         setRows([]);
+        setRowSelection({});
         setTotal(0);
         setTotalPages(1);
       } finally {
@@ -255,22 +260,68 @@ function AgencyListPage() {
   };
 
   const selectedMessage = messageOptions.find((message) => message.id === selectedMessageId) ?? null;
+  const selectedAgencies = useMemo(
+    () =>
+      Object.keys(rowSelection)
+        .filter((key) => rowSelection[key])
+        .map((key) => rows[Number(key)])
+        .filter((row): row is Agency => Boolean(row)),
+    [rowSelection, rows]
+  );
 
   const handleSendMessage = () => {
+    if (isSubmittingSend) {
+      return;
+    }
+
     if (!selectedMessageId) {
       toast.error("Please select a message");
       return;
     }
 
-    if (isSendingToAllAgents) {
-      toast.info(`Send-to-all endpoint pending. Selected: "${selectedMessage?.title ?? "message"}".`);
-    } else {
-      toast.info(
-        `Send-to-agent endpoint pending for ${selectedAgency?.username ?? "agent"}. Selected: "${selectedMessage?.title ?? "message"}".`
-      );
-    }
+    const send = async () => {
+      setIsSubmittingSend(true);
+      try {
+        if (isSendingToAllAgents) {
+          if (selectedAgencies.length === 0) {
+            toast.error("Select at least one agent to send message.");
+            return;
+          }
+          await cmsApi.sendMessage({
+            messageId: selectedMessageId,
+            title: selectedMessage?.title ?? "",
+            description: selectedMessage?.content ?? "",
+            userIds: selectedAgencies.map((agency) => agency.id ?? agency.username),
+          });
+          toast.success(`Message "${selectedMessage?.title ?? "selected"}" sent to ${selectedAgencies.length} agents.`);
+        } else {
+          if (!selectedAgency) {
+            toast.error("No agent selected.");
+            return;
+          }
 
-    setIsMessageModalOpen(false);
+          await cmsApi.sendMessage({
+            messageId: selectedMessageId,
+            userId: selectedAgency.id ?? selectedAgency.username,
+            title: selectedMessage?.title ?? "",
+            description: selectedMessage?.content ?? "",
+          });
+
+          toast.success(
+            `Message "${selectedMessage?.title ?? "selected"}" sent to ${selectedAgency.username}.`
+          );
+        }
+
+        setIsMessageModalOpen(false);
+      } catch (err) {
+        const apiError = normalizeApiError(err);
+        toast.error(apiError.message ?? "Failed to send message.");
+      } finally {
+        setIsSubmittingSend(false);
+      }
+    };
+
+    void send();
   };
 
   const tableColumns = createColumns({
@@ -368,6 +419,8 @@ function AgencyListPage() {
             loading={isLoading}
             pageSize={PAGE_SIZE}
             hidePagination
+            rowSelection={rowSelection}
+            onRowSelectionChange={setRowSelection}
           />
           <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
             <div className="text-sm text-gray-700 dark:text-gray-300">{paginationLabel}</div>
@@ -451,9 +504,9 @@ function AgencyListPage() {
             </Button>
             <Button
               onClick={handleSendMessage}
-              disabled={!selectedMessageId || isLoadingMessages || messageOptions.length === 0}
+              disabled={!selectedMessageId || isLoadingMessages || messageOptions.length === 0 || isSubmittingSend}
             >
-              Send
+              {isSubmittingSend ? "Sending..." : "Send"}
             </Button>
           </div>
         </ModalFooter>

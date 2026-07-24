@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import type { Range } from "react-date-range";
 import type { SingleValue } from "react-select";
 import { DollarSign, Calendar, CheckCircle2, Gift } from "lucide-react";
+import { toast } from "sonner";
 
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import { defaultDateRange } from "@/components/common/DateRangeFilter";
@@ -26,12 +27,22 @@ type SportOption = {
   value: string;
   label: string;
 };
+type AgentTypeOption = { value: "agent" | "super-agent"; label: string };
+type CommissionModeOption = { value: "ggr" | "multiple"; label: string };
 
 const sportOptions: SportOption[] = [
   { value: "sports", label: "Sports" },
   { value: "casino", label: "Casino" },
   { value: "poker", label: "Poker" },
   { value: "virtual", label: "Virtual" },
+];
+const weeklyAgentTypeOptions: AgentTypeOption[] = [
+  { value: "super-agent", label: "Super Agent" },
+  { value: "agent", label: "Agent" },
+];
+const commissionModeOptions: CommissionModeOption[] = [
+  { value: "ggr", label: "GGR Commissions" },
+  { value: "multiple", label: "Multiple Commissions" },
 ];
 
 const formatDateParam = (date?: Date) => {
@@ -113,6 +124,15 @@ function CommissionsPage() {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [rowSelection, setRowSelection] = useState({});
+  const [weeklyAgentType, setWeeklyAgentType] = useState<AgentTypeOption>(weeklyAgentTypeOptions[0]);
+  const [paidAgentType, setPaidAgentType] = useState<AgentTypeOption | null>(null);
+  const [commissionMode, setCommissionMode] = useState<CommissionModeOption>(commissionModeOptions[0]);
+
+  useEffect(() => {
+    if (weeklyAgentType.value === "agent") {
+      setCommissionMode((current) => current ?? commissionModeOptions[0]);
+    }
+  }, [weeklyAgentType.value]);
 
   useEffect(() => {
     let cancelled = false;
@@ -132,6 +152,8 @@ function CommissionsPage() {
             provider: appliedSport || "sports",
             from,
             to,
+            agentType: weeklyAgentType.value,
+            commissionMode: weeklyAgentType.value === "agent" ? commissionMode.value : undefined,
           });
         } else if (activeTab === "paid") {
           response = await agentsApi.getPaidCommissions({
@@ -139,6 +161,7 @@ function CommissionsPage() {
             provider: appliedSport || "sports",
             from,
             to,
+            agentType: paidAgentType?.value,
           });
         } else {
           response = await agentsApi.getPowerBonusCommissions({
@@ -179,6 +202,15 @@ function CommissionsPage() {
       selectedRange.startDate && selectedRange.endDate
         ? cloneRange(selectedRange)
         : cloneRange(defaultDateRange);
+    if (activeTab === "bonus" && normalizedRange.startDate && normalizedRange.endDate) {
+      const from = normalizedRange.startDate;
+      const to = normalizedRange.endDate;
+      const sameMonth = from.getFullYear() === to.getFullYear() && from.getMonth() === to.getMonth();
+      if (!sameMonth) {
+        toast.error("Bonus commissions search must stay within one calendar month.");
+        return;
+      }
+    }
     setAppliedRange(normalizedRange);
     setAppliedSport(selectedSport?.value ?? "sports");
     setPage(1);
@@ -194,7 +226,40 @@ function CommissionsPage() {
   };
 
   const handlePayAllAgents = () => {
-    console.log("Pay all agents triggered", { tab: activeTab });
+    const selectedRows = Object.keys(rowSelection)
+      .filter((key) => (rowSelection as Record<string, boolean>)[key])
+      .map((key) => rows[Number(key)])
+      .filter((row): row is Commission => Boolean(row));
+
+    if (selectedRows.length === 0) {
+      toast.error("Select at least one row to pay commissions.");
+      return;
+    }
+
+    const payoutType =
+      commissionMode.value === "ggr"
+        ? "ggr-commissions-payout"
+        : "multiple-commission-payout";
+
+    void (async () => {
+      try {
+        await agentsApi.payWeeklyCommissions(
+          {
+            data: selectedRows.map((row) => ({
+              userId: row.id,
+              username: row.agent,
+              commission: row.commissions,
+              profile: row.commissionProfile,
+            })),
+          },
+          payoutType
+        );
+        toast.success("Commission payout triggered successfully.");
+      } catch (err) {
+        const apiError = normalizeApiError(err);
+        toast.error(apiError.message ?? "Failed to pay commissions");
+      }
+    })();
   };
 
   const paginationText = useMemo(
@@ -256,6 +321,61 @@ function CommissionsPage() {
           }}
           isLoading={isLoading}
         />
+        <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
+          {activeTab === "weekly" ? (
+            <>
+              <select
+                value={weeklyAgentType.value}
+                onChange={(e) =>
+                  setWeeklyAgentType(
+                    weeklyAgentTypeOptions.find((opt) => opt.value === e.target.value) ?? weeklyAgentTypeOptions[0]
+                  )
+                }
+                className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+              >
+                {weeklyAgentTypeOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              {weeklyAgentType.value === "agent" ? (
+                <select
+                  value={commissionMode.value}
+                  onChange={(e) =>
+                    setCommissionMode(
+                      commissionModeOptions.find((opt) => opt.value === e.target.value) ?? commissionModeOptions[0]
+                    )
+                  }
+                  className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                >
+                  {commissionModeOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+            </>
+          ) : null}
+          {activeTab === "paid" ? (
+            <select
+              value={paidAgentType?.value ?? ""}
+              onChange={(e) => {
+                const next = weeklyAgentTypeOptions.find((opt) => opt.value === e.target.value) ?? null;
+                setPaidAgentType(next);
+              }}
+              className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-900"
+            >
+              <option value="">All Agent Types</option>
+              {weeklyAgentTypeOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          ) : null}
+        </div>
 
         <div className="my-4 flex justify-end">
           <Button
@@ -350,4 +470,3 @@ function CommissionsPage() {
 }
 
 export default withAuth(CommissionsPage);
-
