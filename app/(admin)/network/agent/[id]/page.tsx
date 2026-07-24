@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { withAuth } from "@/utils/withAuth";
+import { useAuth } from "@/context/AuthContext";
 import { Agency } from "../../agency-list/columns";
 import { GETREQUEST } from "@/utils/base_request";
 import { asRecord, clientId, rowValue, toNumber } from "@/app/(admin)/tickets/components/ticketApiHelpers";
@@ -35,14 +36,15 @@ type TabValue =
 function AgentOverviewPage() {
   const params = useParams();
   const agentId = params?.id as string;
+  const { session, can } = useAuth();
   const [activeTab, setActiveTab] = useState<TabValue>("gaming-activity");
   const [agent, setAgent] = useState<Agency | null>(null);
   const [loading, setLoading] = useState(true);
 
-  async function loadAgent({ showLoader = false }: { showLoader?: boolean } = {}) {
+  const loadAgent = useCallback(async ({ showLoader = false }: { showLoader?: boolean } = {}) => {
     if (!agentId) return;
     if (showLoader) setLoading(true);
-    const response = await GETREQUEST<any>(`/admin/retail/${clientId()}/agent/${agentId}`);
+    const response = await GETREQUEST<unknown>(`/admin/retail/${clientId()}/agent/${agentId}`);
     if (showLoader) setLoading(false);
 
     const body = asRecord(response.data);
@@ -72,11 +74,11 @@ function AgentOverviewPage() {
       trustUser: toNumber(data.trustUser ?? data.trust_user),
       tempBlock: Boolean(data.tempBlock ?? data.temp_block),
     });
-  }
+  }, [agentId]);
 
   useEffect(() => {
     void loadAgent({ showLoader: true });
-  }, [agentId]);
+  }, [loadAgent]);
 
   if (loading || !agent) {
     return (
@@ -92,6 +94,9 @@ function AgentOverviewPage() {
   }
 
   const pageTitle = `Agent Overview (${agent.username})`;
+  const canAccessBanking = !session?.permissions?.length || can("Fund Network");
+  const canAccessCommissionProfile =
+    !session?.permissions?.length || can("Edit Commission Profile");
 
   return (
     <div className="space-y-6 p-4">
@@ -135,18 +140,22 @@ function AgentOverviewPage() {
           >
             Users
           </TabsTrigger>
-          <TabsTrigger
-            value="banking"
-            className="rounded-t-lg px-4 py-2 text-sm font-medium border-b-2 border-transparent data-[state=active]:border-brand-500 data-[state=active]:text-brand-600 dark:data-[state=active]:text-brand-400"
-          >
-            Banking
-          </TabsTrigger>
-          <TabsTrigger
-            value="commission-profile"
-            className="rounded-t-lg px-4 py-2 text-sm font-medium border-b-2 border-transparent data-[state=active]:border-brand-500 data-[state=active]:text-brand-600 dark:data-[state=active]:text-brand-400"
-          >
-            Commission Profile
-          </TabsTrigger>
+          {canAccessBanking ? (
+            <TabsTrigger
+              value="banking"
+              className="rounded-t-lg px-4 py-2 text-sm font-medium border-b-2 border-transparent data-[state=active]:border-brand-500 data-[state=active]:text-brand-600 dark:data-[state=active]:text-brand-400"
+            >
+              Banking
+            </TabsTrigger>
+          ) : null}
+          {canAccessCommissionProfile ? (
+            <TabsTrigger
+              value="commission-profile"
+              className="rounded-t-lg px-4 py-2 text-sm font-medium border-b-2 border-transparent data-[state=active]:border-brand-500 data-[state=active]:text-brand-600 dark:data-[state=active]:text-brand-400"
+            >
+              Commission Profile
+            </TabsTrigger>
+          ) : null}
           <TabsTrigger
             value="activity-logs"
             className="rounded-t-lg px-4 py-2 text-sm font-medium border-b-2 border-transparent data-[state=active]:border-brand-500 data-[state=active]:text-brand-600 dark:data-[state=active]:text-brand-400"
@@ -179,13 +188,17 @@ function AgentOverviewPage() {
           <UsersTab agentId={agentId} agent={agent} />
         </TabsContent>
 
-        <TabsContent value="banking" className="mt-4">
-          <BankingTab agentId={agentId} agent={agent} onTransferComplete={() => loadAgent()} />
-        </TabsContent>
+        {canAccessBanking ? (
+          <TabsContent value="banking" className="mt-4">
+            <BankingTab agentId={agentId} agent={agent} onTransferComplete={() => loadAgent()} />
+          </TabsContent>
+        ) : null}
 
-        <TabsContent value="commission-profile" className="mt-4">
-          <CommissionProfileTab agentId={agentId} agent={agent} />
-        </TabsContent>
+        {canAccessCommissionProfile ? (
+          <TabsContent value="commission-profile" className="mt-4">
+            <CommissionProfileTab agentId={agentId} agent={agent} />
+          </TabsContent>
+        ) : null}
 
         <TabsContent value="activity-logs" className="mt-4">
           <ActivityLogsTab agentId={agentId} agent={agent} />
