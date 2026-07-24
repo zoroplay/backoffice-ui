@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Search, X } from "lucide-react";
 import { toast } from "sonner";
 
@@ -86,24 +86,10 @@ function displayDate(value: string) {
 }
 
 function PlayerBonusesReportPage() {
-  const [filters, setFilters] = useState<PlayerBonusReportFilter>(defaultFilter);
+  const initialFiltersRef = useRef<PlayerBonusReportFilter>(defaultFilter());
+  const [filters, setFilters] = useState<PlayerBonusReportFilter>(initialFiltersRef.current);
   const [rows, setRows] = useState<PlayerBonusReportRecord[]>([]);
   const [loading, setLoading] = useState(true);
-
-  const totals = useMemo(
-    () =>
-      rows.reduce(
-        (summary, row) => ({
-          totalWon: summary.totalWon + row.amount,
-          awarded: summary.awarded + row.amount,
-          requirement: summary.requirement + row.wageringRequirement,
-          remaining: summary.remaining + row.wageringRequirementRemaining,
-          achieved: summary.achieved + row.wageringRequirementAchieved,
-        }),
-        { totalWon: 0, awarded: 0, requirement: 0, remaining: 0, achieved: 0 }
-      ),
-    [rows]
-  );
 
   async function loadReport(nextFilters: PlayerBonusReportFilter) {
     setLoading(true);
@@ -118,7 +104,7 @@ function PlayerBonusesReportPage() {
   }
 
   useEffect(() => {
-    void loadReport(filters);
+    void loadReport(initialFiltersRef.current);
   }, []);
 
   function updateFilter<Key extends keyof PlayerBonusReportFilter>(
@@ -299,27 +285,6 @@ function PlayerBonusesReportPage() {
                 ))
               )}
             </tbody>
-            {rows.length > 0 ? (
-              <tfoot className="border-t border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-950">
-                <tr>
-                  <td className="px-4 py-3 font-semibold text-gray-700 dark:text-gray-200" colSpan={3}>
-                    Totals
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 font-semibold">NGN {money(totals.totalWon)}</td>
-                  <td className="px-4 py-3" />
-                  <td className="whitespace-nowrap px-4 py-3 font-semibold">NGN {money(totals.awarded)}</td>
-                  <td className="whitespace-nowrap px-4 py-3 font-semibold">
-                    NGN {money(totals.requirement)}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 font-semibold">
-                    NGN {money(totals.remaining)}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 font-semibold">
-                    NGN {money(totals.achieved)}
-                  </td>
-                </tr>
-              </tfoot>
-            ) : null}
           </table>
         </div>
       </section>
