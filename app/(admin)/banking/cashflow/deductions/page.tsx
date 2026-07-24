@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
@@ -9,12 +9,11 @@ import { GETREQUEST, POSTREQUEST } from "@/utils/base_request";
 import { withAuth } from "@/utils/withAuth";
 
 import {
-  BankingMetrics,
   BankingSection,
   money,
 } from "../../components/BankingPageShell";
 
-type AnyRecord = Record<string, any>;
+type AnyRecord = Record<string, unknown>;
 
 const cashflowTabs = [
   { label: "CashBooks", href: "/banking/cashflow/cash-books" },
@@ -109,17 +108,6 @@ function DeductionsPage() {
     description: "",
   });
 
-  const metrics = useMemo(() => {
-    const total = results.reduce((sum, item) => sum + toNumber(item.amount), 0);
-
-    return [
-      { label: "Deductions", value: money(total), detail: "Listed amount" },
-      { label: "Records", value: String(results.length), detail: "Visible rows" },
-      { label: "Branches", value: String(new Set(results.map((item) => branchName(item.branch))).size), detail: "Matched branches" },
-      { label: "Workflow", value: "Live", detail: "List, filter, create" },
-    ];
-  }, [results]);
-
   async function loadAgents() {
     const response = await POSTREQUEST<unknown>(`/admin/retail/${clientId()}/agents`, {});
     if (!response.ok || !successFrom(response.data)) {
@@ -136,20 +124,20 @@ function DeductionsPage() {
     setResults(recordsFrom(response.data));
   }
 
-  async function refreshAll() {
-    setLoading(true);
-    try {
-      await Promise.all([loadAgents(), loadDeductions()]);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to load deductions");
-      setAgents([]);
-      setResults([]);
-    } finally {
-      setLoading(false);
-    }
-  }
-
   useEffect(() => {
+    async function refreshAll() {
+      setLoading(true);
+      try {
+        await Promise.all([loadAgents(), loadDeductions()]);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Unable to load deductions");
+        setAgents([]);
+        setResults([]);
+      } finally {
+        setLoading(false);
+      }
+    }
+
     void refreshAll();
   }, []);
 
@@ -205,7 +193,6 @@ function DeductionsPage() {
     <div className="space-y-6 p-4">
       <PageBreadcrumb pageTitle="Deductions" />
       <CashflowNav activeHref="/banking/cashflow/deductions" />
-      <BankingMetrics metrics={metrics} />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)]">
         <div className="space-y-6">

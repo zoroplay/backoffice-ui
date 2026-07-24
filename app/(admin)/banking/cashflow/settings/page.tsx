@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
@@ -16,12 +16,11 @@ import { GETREQUEST, POSTREQUEST } from "@/utils/base_request";
 import { withAuth } from "@/utils/withAuth";
 
 import {
-  BankingMetrics,
   BankingSection,
   money,
 } from "../../components/BankingPageShell";
 
-type AnyRecord = Record<string, any>;
+type AnyRecord = Record<string, unknown>;
 type ModalType = "expense-type" | "expense-category" | null;
 
 type ExpenseCategoryRecord = {
@@ -108,20 +107,6 @@ function CashflowSettingsPage() {
   const [modalType, setModalType] = useState<ModalType>(null);
   const [expenseTypeForm, setExpenseTypeForm] = useState(blankExpenseTypeForm);
   const [expenseCategoryForm, setExpenseCategoryForm] = useState(blankExpenseCategoryForm);
-
-  const metrics = useMemo(() => {
-    const highestLimit = expenseTypes.reduce(
-      (current, item) => Math.max(current, item.amount),
-      0
-    );
-
-    return [
-      { label: "Expense Types", value: String(expenseTypes.length), detail: "Configured types" },
-      { label: "Categories", value: String(expenseCategories.length), detail: "Expense groups" },
-      { label: "Highest Limit", value: money(highestLimit), detail: "Type ceiling" },
-      { label: "Workflow", value: "Live", detail: "List and create via Nuxt endpoints" },
-    ];
-  }, [expenseCategories.length, expenseTypes]);
 
   async function loadExpenseSettings() {
     setLoading(true);
@@ -244,8 +229,6 @@ function CashflowSettingsPage() {
           {loading ? "Loading..." : "Refresh"}
         </Button>
       </section>
-
-      <BankingMetrics metrics={metrics} />
 
       <div className="grid gap-6 xl:grid-cols-2">
         <BankingSection title="Expense Type">
