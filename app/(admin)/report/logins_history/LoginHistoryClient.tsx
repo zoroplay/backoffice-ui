@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Calendar, Search, X } from "lucide-react";
+import { Calendar, Download, Search, X } from "lucide-react";
 
 import { POSTREQUEST } from "@/utils/base_request";
 
@@ -230,6 +230,51 @@ function paginationFrom(dataValue: unknown, page: number, count: number): Pagina
   };
 }
 
+function exportRows(rows: LoginHistory[]) {
+  if (!rows.length) {
+    toast.error("No record found");
+    return;
+  }
+
+  const header = [
+    "Login Time",
+    "Username",
+    "IP Address",
+    "Country",
+    "Cookies",
+    "Client Type",
+    "Device",
+    "Browser Type",
+    "Browser Version",
+    "Operating System",
+  ];
+
+  const body = rows.map((row) => [
+    row.loginTime,
+    row.username,
+    row.ipAddress,
+    row.country,
+    row.cookies,
+    row.clientType,
+    row.device,
+    row.browserType,
+    row.browserVersion,
+    row.operatingSystem,
+  ]);
+
+  const csv = [header, ...body]
+    .map((line) => line.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(","))
+    .join("\n");
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "login_history_report.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 export default function LoginHistoryClient() {
   const [filters, setFilters] = useState<FilterState>(defaultFilters);
   const [paging, setPaging] = useState(true);
@@ -396,9 +441,14 @@ export default function LoginHistoryClient() {
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">
             Results
           </h2>
-          <span className="rounded-md border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-600 dark:border-gray-800 dark:text-gray-300">
+          <button
+            type="button"
+            onClick={() => exportRows(rows)}
+            className="inline-flex items-center gap-2 rounded-md border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-900"
+          >
+            <Download size={14} />
             Excel export
-          </span>
+          </button>
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
