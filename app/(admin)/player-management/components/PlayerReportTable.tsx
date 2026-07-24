@@ -321,8 +321,19 @@ function verifiedBadge(verified: boolean) {
 }
 
 function statusBadge(statusCode: number, label: string) {
+  const normalizedLabel = label.trim().toLowerCase();
   const color =
-    statusCode === 1
+    normalizedLabel === "active"
+      ? "success"
+      : normalizedLabel === "pending"
+      ? "warning"
+      : normalizedLabel === "inactive"
+      ? "neutral"
+      : normalizedLabel === "frozen"
+      ? "info"
+      : normalizedLabel === "terminated"
+      ? "error"
+      : statusCode === 1
       ? "success"
       : statusCode === 0
       ? "warning"

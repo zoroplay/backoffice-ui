@@ -113,7 +113,24 @@ function playerStatusLabel(status: unknown) {
   return typeof status === "string" && status.trim() ? status : "Unknown";
 }
 
-function mapPlayerRow(value: unknown): PlayerReportRow {
+function registrationStatusLabel(status: unknown) {
+  const code = toNumber(status, -1);
+  if (code === 0) return "Pending";
+  if (code === 1) return "Active";
+  if (code === 2) return "Frozen";
+  if (code === 3) return "Terminated";
+  return typeof status === "string" && status.trim() ? status : "Unknown";
+}
+
+function statusLabelForVariant(status: unknown, variant: PlayerReportVariant) {
+  if (variant === "registration") {
+    return registrationStatusLabel(status);
+  }
+
+  return playerStatusLabel(status);
+}
+
+function mapPlayerRow(value: unknown, variant: PlayerReportVariant = "online"): PlayerReportRow {
   const row = asRecord(value);
   const firstName = String(row.firstName ?? row.firstname ?? "");
   const lastName = String(row.lastName ?? row.lastname ?? "");
@@ -139,7 +156,7 @@ function mapPlayerRow(value: unknown): PlayerReportRow {
         .trim()
         .toLowerCase() === "yes",
     statusCode: toNumber(row.status, -1),
-    statusLabel: playerStatusLabel(row.status),
+    statusLabel: statusLabelForVariant(row.status, variant),
     clientType: String(row.clientType ?? row.source ?? row.channel ?? ""),
     updatedAt: String(row.updateAt ?? row.updatedAt ?? row.updated_at ?? ""),
   };
@@ -213,7 +230,7 @@ export async function fetchPlayerReportPage(
     throw new Error(response.error ?? responseMessage(response.data, "Unable to load players"));
   }
 
-  const rows = responseList(response.data).map(mapPlayerRow);
+  const rows = responseList(response.data).map((row) => mapPlayerRow(row, variant));
   const body = asRecord(response.data);
   const paginationSource = body.pagination ?? body.meta ?? body;
 
@@ -246,7 +263,7 @@ export async function fetchRegistrationReportPage(filters: RegistrationFilters, 
     );
   }
 
-  const rows = responseList(response.data).map(mapPlayerRow);
+  const rows = responseList(response.data).map((row) => mapPlayerRow(row, "registration"));
   const body = asRecord(response.data);
 
   return {
