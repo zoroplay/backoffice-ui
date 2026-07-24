@@ -1,14 +1,12 @@
-import { ReportPageShell } from "../components/ReportPageShell";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 
 import LoginHistoryClient from "./LoginHistoryClient";
 
 export default function LoginsHistoryPage() {
   return (
-    <ReportPageShell
-      title="Logins History"
-      description="Audit admin login attempts by username, date range, IP address, device, and success/failure outcome."
-    >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Logins History" />
       <LoginHistoryClient />
-    </ReportPageShell>
+    </div>
   );
 }

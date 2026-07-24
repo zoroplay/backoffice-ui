@@ -1,14 +1,12 @@
-import { ReportPageShell } from "../components/ReportPageShell";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 
 import SystemTransactionsClient from "./SystemTransactionsClient";
 
 export default function SystemTransactionsPage() {
   return (
-    <ReportPageShell
-      title="System Transactions"
-      description="Audit internal system transactions by username, module, type, amount, status, and date range."
-    >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="System Transactions" />
       <SystemTransactionsClient />
-    </ReportPageShell>
+    </div>
   );
 }

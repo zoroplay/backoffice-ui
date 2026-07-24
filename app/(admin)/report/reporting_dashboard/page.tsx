@@ -1,4 +1,4 @@
-import { ReportPageShell } from "../components/ReportPageShell";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 
 const panels = [
   "Financial Overview",
@@ -11,10 +11,8 @@ const panels = [
 
 export default function ReportingDashboardPage() {
   return (
-    <ReportPageShell
-      title="Reporting Dashboard"
-      description="Nuxt exposes this route as a reporting dashboard shell with six named chart panels and no live data requests in the page itself. This route preserves that panel coverage without fabricating a backend contract."
-    >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Reporting Dashboard" />
       <section className="grid gap-5 xl:grid-cols-2">
         {panels.map((title) => (
           <article
@@ -32,6 +30,6 @@ export default function ReportingDashboardPage() {
           </article>
         ))}
       </section>
-    </ReportPageShell>
+    </div>
   );
 }

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Download, Search, X } from "lucide-react";
 
-import { ReportPageShell } from "../components/ReportPageShell";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import { POSTREQUEST } from "@/utils/base_request";
 
 type ProductType = "" | "Sports" | "Casino" | "Virtual";
@@ -192,10 +192,8 @@ export default function TaxOnTurnoverReportPage() {
   }
 
   return (
-    <ReportPageShell
-      title="Tax On Turnover Report"
-      description="Calculate tax-on-turnover figures by month, year, and product using the same report contract as the Nuxt back office."
-    >
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Tax On Turnover Report" />
       <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-950">
         <form
           className="space-y-4"
@@ -324,7 +322,7 @@ export default function TaxOnTurnoverReportPage() {
           </tr>
         ))}
       </ReportTableSection>
-    </ReportPageShell>
+    </div>
   );
 }
 
