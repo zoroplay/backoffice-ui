@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { toast } from "sonner";
 
@@ -49,6 +49,41 @@ function apiDate(date: Date, endOfDay = false) {
   }`;
 }
 
+function displayDate(date: Date, endOfDay = false) {
+  const copy = new Date(date);
+  if (endOfDay) {
+    copy.setHours(23, 59, 59, 0);
+  } else {
+    copy.setHours(0, 0, 0, 0);
+  }
+
+  return `${pad(copy.getDate())}-${pad(copy.getMonth() + 1)}-${copy.getFullYear()} ${pad(copy.getHours())}:${pad(copy.getMinutes())}:${pad(copy.getSeconds())}`;
+}
+
+function toApiDateTime(value: string) {
+  const legacyMatch = value.match(
+    /^(\d{2})-(\d{2})-(\d{4})(?:\s+(\d{2}):(\d{2}):(\d{2}))?$/
+  );
+
+  if (legacyMatch) {
+    const [, day, month, year, hour = "00", minute = "00", second = "00"] = legacyMatch;
+    return `${year}-${month}-${day} ${hour}:${minute}:${second}`;
+  }
+
+  const apiMatch = value.match(
+    /^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}):(\d{2}):(\d{2}))?$/
+  );
+
+  if (apiMatch) {
+    const [, year, month, day, hour = "00", minute = "00", second = "00"] = apiMatch;
+    return `${year}-${month}-${day} ${hour}:${minute}:${second}`;
+  }
+
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return apiDate(parsed, parsed.getHours() === 23 && parsed.getMinutes() === 59 && parsed.getSeconds() === 59);
+}
+
 function mapUser(value: unknown, index: number): AgentUserOption {
   const user = asRecord(value);
   return {
@@ -89,16 +124,24 @@ export default function TransactionsTab({ agentId }: TransactionsTabProps) {
   const now = new Date();
   const [users, setUsers] = useState<AgentUserOption[]>([]);
   const [userId, setUserId] = useState("");
-  const [from, setFrom] = useState(apiDate(now));
-  const [to, setTo] = useState(apiDate(now, true));
+  const [from, setFrom] = useState(displayDate(now));
+  const [to, setTo] = useState(displayDate(now, true));
   const [rows, setRows] = useState<TransactionRow[]>([]);
   const [pagination, setPagination] = useState<Pagination>(emptyPagination);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  async function loadUsers() {
+  const resetFilters = useCallback(() => {
+    setUserId("");
+    setFrom(displayDate(new Date()));
+    setTo(displayDate(new Date(), true));
+    setRows([]);
+    setPagination(emptyPagination);
+  }, []);
+
+  const loadUsers = useCallback(async () => {
     setLoadingUsers(true);
-    const response = await GETREQUEST<any>(
+    const response = await GETREQUEST<unknown>(
       `/admin/retail/${clientId()}/agent-users?agentId=${agentId}&page=1&user_type=`
     );
     setLoadingUsers(false);
@@ -113,7 +156,7 @@ export default function TransactionsTab({ agentId }: TransactionsTabProps) {
         ? asRecord(data).data
         : [];
     setUsers(list.map(mapUser));
-  }
+  }, [agentId]);
 
   async function listTransactions(page = 1) {
     if (!userId) {
@@ -122,8 +165,8 @@ export default function TransactionsTab({ agentId }: TransactionsTabProps) {
     }
 
     setLoading(true);
-    const response = await GETREQUEST<any>(
-      `/admin/players/${userId}/transactions?clientId=${Number(clientId())}&page=${page}&startDate=${encodeURIComponent(from)}&endDate=${encodeURIComponent(to)}`
+    const response = await GETREQUEST<unknown>(
+      `/admin/players/${userId}/transactions?clientId=${Number(clientId())}&page=${page}&startDate=${encodeURIComponent(toApiDateTime(from))}&endDate=${encodeURIComponent(toApiDateTime(to))}`
     );
     setLoading(false);
 
@@ -157,7 +200,8 @@ export default function TransactionsTab({ agentId }: TransactionsTabProps) {
 
   useEffect(() => {
     void loadUsers();
-  }, [agentId]);
+    resetFilters();
+  }, [loadUsers, resetFilters]);
 
   return (
     <div className="space-y-6">
@@ -207,11 +251,7 @@ export default function TransactionsTab({ agentId }: TransactionsTabProps) {
           </button>
           <button
             type="button"
-            onClick={() => {
-              setUserId("");
-              setRows([]);
-              setPagination(emptyPagination);
-            }}
+            onClick={resetFilters}
             className="h-10 rounded-md border border-gray-300 px-4 font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-900"
           >
             Clear all filters
