@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { FormEvent, ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Edit, Lock, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -15,6 +15,7 @@ import {
   type AnyRecord,
 } from "@/app/(admin)/tickets/components/ticketApiHelpers";
 import { GETREQUEST, POSTREQUEST, PUTREQUEST } from "@/utils/base_request";
+import { useAuth } from "@/context/AuthContext";
 
 type RoleOption = {
   id: string;
@@ -160,6 +161,7 @@ function recordsFrom(data: unknown): AnyRecord[] {
 }
 
 export default function UsersTab({ agentId }: UsersTabProps) {
+  const { session, can } = useAuth();
   const [users, setUsers] = useState<AgentUser[]>([]);
   const [roles, setRoles] = useState<RoleOption[]>([]);
   const [states, setStates] = useState<StateOption[]>([]);
@@ -177,10 +179,11 @@ export default function UsersTab({ agentId }: UsersTabProps) {
     conf_password: "",
   });
   const [changingPassword, setChangingPassword] = useState(false);
+  const canDeleteUser = !session?.permissions?.length || can("Delete User");
 
-  async function loadUsers(page = 1, roleId = userType) {
+  const loadUsers = useCallback(async (page = 1, roleId = "") => {
     setLoading(true);
-    const response = await GETREQUEST<any>(
+    const response = await GETREQUEST<unknown>(
       `/admin/retail/${clientId()}/agent-users?agentId=${agentId}&page=${page}&user_type=${roleId}`
     );
     setLoading(false);
@@ -198,10 +201,10 @@ export default function UsersTab({ agentId }: UsersTabProps) {
         ? asRecord(data).data
         : [];
     setUsers(list.map(mapUser));
-  }
+  }, [agentId]);
 
   async function loadRoles() {
-    const response = await GETREQUEST<any>("/api/admin/settings/user-roles");
+    const response = await GETREQUEST<unknown>("/api/admin/settings/user-roles");
     if (!response.ok) return;
 
     const body = response.data;
@@ -214,7 +217,7 @@ export default function UsersTab({ agentId }: UsersTabProps) {
   }
 
   async function loadStates() {
-    const response = await GETREQUEST<any>("/admin/utilities/get-country-states");
+    const response = await GETREQUEST<unknown>("/admin/utilities/get-country-states");
     if (!response.ok) return;
 
     const list = recordsFrom(asRecord(response.data).states ?? response.data);
@@ -229,7 +232,7 @@ export default function UsersTab({ agentId }: UsersTabProps) {
     }
 
     setSearchingExistingUser(true);
-    const response = await GETREQUEST<any>(
+    const response = await GETREQUEST<unknown>(
       `/admin/players/get-select-dropdown?username=${encodeURIComponent(query)}&clientId=${clientId()}`
     );
     setSearchingExistingUser(false);
@@ -284,12 +287,12 @@ export default function UsersTab({ agentId }: UsersTabProps) {
 
     setSubmittingUser(true);
     const response = addForm.isExisting
-      ? await POSTREQUEST<any>(`/admin/retail/add-remove-user/${clientId()}`, {
+      ? await POSTREQUEST<unknown>(`/admin/retail/add-remove-user/${clientId()}`, {
           agentId: addForm.parentId,
           userId: existingUserId,
           type: "add",
         })
-      : await POSTREQUEST<any>(`/admin/retail/${clientId()}/create-user`, {
+      : await POSTREQUEST<unknown>(`/admin/retail/${clientId()}/create-user`, {
           country: addForm.country,
           state: addForm.state,
           language: addForm.language,
@@ -328,7 +331,7 @@ export default function UsersTab({ agentId }: UsersTabProps) {
     if (!window.confirm("Are you sure?")) return;
 
     setUpdatingId(userId);
-    const response = await POSTREQUEST<any>(`/admin/retail/add-remove-user/${clientId()}`, {
+    const response = await POSTREQUEST<unknown>(`/admin/retail/add-remove-user/${clientId()}`, {
       agentId,
       userId,
       type: "remove",
@@ -363,7 +366,7 @@ export default function UsersTab({ agentId }: UsersTabProps) {
     }
 
     setChangingPassword(true);
-    const response = await PUTREQUEST<any>("/admin/users/change-password", {
+    const response = await PUTREQUEST<unknown>("/admin/users/change-password", {
       password: passwordForm.password,
       conf_password: passwordForm.conf_password,
       username: passwordUser.username,
@@ -387,7 +390,7 @@ export default function UsersTab({ agentId }: UsersTabProps) {
     void loadStates();
     void loadUsers(1, "");
     setAddForm(emptyAddUserForm(agentId));
-  }, [agentId]);
+  }, [agentId, loadUsers]);
 
   if (showAddUser) {
     return (
@@ -532,7 +535,7 @@ export default function UsersTab({ agentId }: UsersTabProps) {
         className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-950 sm:flex-row sm:items-center sm:justify-between"
         onSubmit={(event) => {
           event.preventDefault();
-          void loadUsers(1);
+          void loadUsers(1, userType);
         }}
       >
         <select
@@ -611,15 +614,17 @@ export default function UsersTab({ agentId }: UsersTabProps) {
                     >
                       <Lock size={15} />
                     </button>
-                    <button
-                      type="button"
-                      disabled={updatingId === user.id}
-                      onClick={() => void removeUser(user.id)}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
-                      title="Delete user"
-                    >
-                      <Trash2 size={15} />
-                    </button>
+                    {canDeleteUser ? (
+                      <button
+                        type="button"
+                        disabled={updatingId === user.id}
+                        onClick={() => void removeUser(user.id)}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
+                        title="Delete user"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    ) : null}
                   </div>
                 </td>
               </tr>
