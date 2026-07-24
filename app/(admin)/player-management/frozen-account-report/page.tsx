@@ -1,5 +1,5 @@
-import PlayerListReportPage from "../components/PlayerListReportPage";
+import FrozenAccountsReportClient from "../components/FrozenAccountsReportClient";
 
 export default function FrozenAccountReportPage() {
-  return <PlayerListReportPage variant="frozen" />;
+  return <FrozenAccountsReportClient />;
 }

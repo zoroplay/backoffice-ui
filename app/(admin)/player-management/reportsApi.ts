@@ -43,6 +43,15 @@ export type RegistrationFilters = {
   to: string;
 };
 
+export type FrozenAccountsFilters = {
+  period: string;
+  from: string;
+  to: string;
+  playerStatus: string;
+  processStatus: string;
+  freezeType: string;
+};
+
 export type PlayerReportRow = {
   id: string;
   username: string;
@@ -180,6 +189,17 @@ export function defaultPlayerReportFilters(): PlayerReportFilters {
   };
 }
 
+export function defaultFrozenAccountsFilters(): FrozenAccountsFilters {
+  return {
+    period: "",
+    from: "",
+    to: "",
+    playerStatus: "",
+    processStatus: "",
+    freezeType: "",
+  };
+}
+
 export async function fetchCountries() {
   const response = await GETREQUEST<unknown>("/content-management/countries");
   if (!response.ok || responseFailed(response.data)) {
@@ -270,6 +290,41 @@ export async function fetchRegistrationReportPage(filters: RegistrationFilters, 
     rows,
     pagination: rows.length
       ? paginationFrom(body, page, rows.length)
+      : {
+          ...emptyPagination,
+          current_page: page,
+        },
+  };
+}
+
+export async function fetchFrozenAccountsReportPage(
+  filters: FrozenAccountsFilters,
+  page: number
+) {
+  const payload = compactPayload({
+    clientId: clientId(),
+    type: "frozen",
+    period: filters.period,
+    from: filters.from,
+    to: filters.to,
+    status: filters.playerStatus,
+    processStatus: filters.processStatus,
+    freezeType: filters.freezeType,
+  });
+
+  const response = await POSTREQUEST<unknown>(`/admin/players/list?page=${page}`, payload);
+  if (!response.ok || responseFailed(response.data)) {
+    throw new Error(response.error ?? responseMessage(response.data, "Unable to load frozen accounts"));
+  }
+
+  const rows = responseList(response.data).map((row) => mapPlayerRow(row, "frozen"));
+  const body = asRecord(response.data);
+  const paginationSource = body.pagination ?? body.meta ?? body;
+
+  return {
+    rows,
+    pagination: rows.length
+      ? paginationFrom(paginationSource, page, rows.length)
       : {
           ...emptyPagination,
           current_page: page,
