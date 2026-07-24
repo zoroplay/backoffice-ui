@@ -1,5 +1,5 @@
-import PlayerListReportPage from "../components/PlayerListReportPage";
+import OnlinePlayersReportClient from "../components/OnlinePlayersReportClient";
 
 export default function OnlinePlayersReportPage() {
-  return <PlayerListReportPage variant="online" />;
+  return <OnlinePlayersReportClient />;
 }
