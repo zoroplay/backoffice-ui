@@ -5,7 +5,9 @@ import { Fragment, useState } from "react";
 import { Ban, Check, ChevronDown, ChevronRight, Pencil, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
-import { TicketMetrics, TicketOpsShell, TicketSection } from "../components/TicketOpsShell";
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
+
+import { TicketSection } from "../components/TicketOpsShell";
 import EditTicketModal from "../components/EditTicketModal";
 import {
   asRecord,
@@ -299,19 +301,8 @@ export default function OpenBetsPage() {
   }
 
   return (
-    <TicketOpsShell
-      title="Open Bets"
-      description="Search open sports tickets with the Nuxt filter contract, review totals, inspect selections, and settle, void, delete, or mark tickets as won."
-    >
-      <TicketMetrics
-        metrics={[
-          { label: "No. of Tickets", value: totalTickets.toLocaleString(), detail: "Current result set" },
-          { label: "Amount Played", value: money(totalStake), detail: "Total stake" },
-          { label: "Potential Winnings", value: money(totalWinnings), detail: "Total possible winnings" },
-          { label: "Status", value: "Open", detail: "Backend status filter 0" },
-        ]}
-      />
-
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Open Bets" />
       <TicketSection title="Filters">
         <form
           className="space-y-4"
@@ -452,6 +443,12 @@ export default function OpenBetsPage() {
               <input type="checkbox" className="h-4 w-4 rounded border-gray-300" />
               Enable Paging
             </label>
+            <div className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              No. of Tickets: {totalTickets}
+            </div>
+            <div className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              Amount Played: {money(totalStake)}
+            </div>
             <button
               type="submit"
               disabled={loading}
@@ -643,6 +640,6 @@ export default function OpenBetsPage() {
           await getResults(pagination.current_page || 1);
         }}
       />
-    </TicketOpsShell>
+    </div>
   );
 }

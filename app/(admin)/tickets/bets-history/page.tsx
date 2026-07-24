@@ -1,16 +1,15 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 
+import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Button from "@/components/ui/button/Button";
 import { withAuth } from "@/utils/withAuth";
 
 import {
   TicketBadge,
-  TicketMetrics,
-  TicketOpsShell,
   TicketSection,
 } from "../components/TicketOpsShell";
 import {
@@ -251,32 +250,6 @@ function BetsHistoryPage() {
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
-  const metrics = useMemo(
-    () => [
-      {
-        label: "No. of Tickets",
-        value: Number(totalTickets || 0).toLocaleString(),
-        detail: loaded ? "Current filtered count" : "Loading live history",
-      },
-      {
-        label: "Visible Rows",
-        value: String(rows.length),
-        detail: loaded ? "Current page results" : "Waiting for first load",
-      },
-      {
-        label: "Pending",
-        value: String(rows.filter((row) => row.statusCode === -1).length),
-        detail: "Tickets still pending settlement",
-      },
-      {
-        label: "Booked / Simulated",
-        value: String(rows.filter((row) => row.source.toLowerCase().includes("retail")).length),
-        detail: "Visible retail/client-type rows",
-      },
-    ],
-    [loaded, rows, totalTickets]
-  );
-
   async function getResults(page = 1, nextFilter = filter) {
     setLoading(true);
     setLoaded(true);
@@ -337,12 +310,8 @@ function BetsHistoryPage() {
   }, []);
 
   return (
-    <TicketOpsShell
-      title="Bet History"
-      description="Review live sports ticket history using the same filters and betting API route as the Nuxt page, including share-code lookup, status filtering, and paged expandable rows."
-    >
-      <TicketMetrics metrics={metrics} />
-
+    <div className="space-y-6 p-4">
+      <PageBreadcrumb pageTitle="Bet History" />
       <TicketSection title="Filters">
         <form
           className="space-y-4"
@@ -504,10 +473,7 @@ function BetsHistoryPage() {
         </form>
       </TicketSection>
 
-      <TicketSection
-        title="Sports Tickets"
-        description={`Calls GET {bettingAPI}/${clientId()}/admin/bet?page=${pagination.current_page} with the Nuxt bet-history filter contract.`}
-      >
+      <TicketSection title="Sports Tickets">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
             <thead className="bg-gray-50 dark:bg-gray-900">
@@ -635,7 +601,7 @@ function BetsHistoryPage() {
           </div>
         ) : null}
       </TicketSection>
-    </TicketOpsShell>
+    </div>
   );
 }
 
