@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Calendar, Search, X } from "lucide-react";
+import { Calendar, Download, Search, X } from "lucide-react";
 
 import { POSTREQUEST } from "@/utils/base_request";
 import { periodOptions, rangeForPeriod, type Period } from "../liveReportApi";
@@ -43,15 +43,6 @@ type RegistrationRow = {
   bonus: number;
   total: number;
   average: number;
-};
-
-type Pagination = {
-  total: number;
-  per_page: number;
-  from: number;
-  to: number;
-  current_page: number;
-  last_page?: number;
 };
 
 const groupOptions: { value: GroupBy; label: string }[] = [
@@ -155,22 +146,110 @@ function mapRegistrationRow(itemValue: unknown, index: number): RegistrationRow 
   };
 }
 
-function paginationFrom(data: unknown, page: number, count: number): Pagination {
-  const payload = asRecord(data);
-  const bets = asRecord(payload.bets);
-  const pagination = Object.keys(bets).length ? bets : asRecord(payload.pagination);
-  const perPage = toNumber(pagination.per_page ?? pagination.perPage, count || 10);
-  const total = toNumber(pagination.total ?? payload.total ?? payload.count, count);
-  const currentPage = toNumber(pagination.current_page ?? pagination.currentPage, page);
+function escapeCsv(value: string | number) {
+  return `"${String(value).replace(/"/g, '""')}"`;
+}
 
-  return {
-    total,
-    per_page: perPage,
-    from: toNumber(pagination.from, total ? (currentPage - 1) * perPage + 1 : 0),
-    to: toNumber(pagination.to, Math.min(currentPage * perPage, total)),
-    current_page: currentPage,
-    last_page: toNumber(pagination.last_page ?? pagination.lastPage, perPage ? Math.max(1, Math.ceil(total / perPage)) : 1),
-  };
+function groupedExportLabel(groupBy: GroupBy) {
+  switch (groupBy) {
+    case "month":
+      return "Month";
+    case "state":
+      return "State";
+    case "client_type":
+      return "Client Type";
+    case "product":
+      return "Product";
+    case "day":
+    default:
+      return "Day";
+  }
+}
+
+function exportGroupedRows(rows: RegistrationRow[], groupBy: GroupBy) {
+  if (!rows.length) {
+    toast.error("No record found");
+    return;
+  }
+
+  const header = [
+    groupedExportLabel(groupBy),
+    "Registrations",
+    "Registered and Deposited",
+    "First Depositors",
+    "Conversation Ratio",
+    "Total Deposit Amount",
+    "Turnover",
+    "NGR",
+    "Bonus Spent",
+  ];
+
+  const body = rows.map((row) => [
+    groupBy === "month" ? monthLabel(row.month) : groupLabel(row, groupBy),
+    row.count,
+    row.registeredDeposited,
+    row.firstDepositors,
+    "0%",
+    money(row.totalDeposit),
+    money(row.turnover),
+    money(calcGgr(row)),
+    money(row.bonus),
+  ]);
+
+  const csv = [header, ...body]
+    .map((line) => line.map((value) => escapeCsv(value)).join(","))
+    .join("\n");
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "registrations_history_grouped.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportPlayerRows(rows: RegistrationRow[]) {
+  if (!rows.length) {
+    toast.error("No record found");
+    return;
+  }
+
+  const header = [
+    "Username",
+    "Total Deposit",
+    "# of Bets",
+    "Turnover",
+    "Avg. Bet Amount",
+    "GGR",
+    "Margin (%)",
+    "NGR",
+    "Bonus Spent",
+  ];
+
+  const body = rows.map((row) => [
+    row.username,
+    row.totalDeposit ? money(row.totalDeposit) : "-",
+    row.total,
+    money(row.turnover),
+    money(row.average),
+    money(calcGgr(row)),
+    `${margin(row).toFixed(2)}%`,
+    money(calcNgr(row)),
+    money(row.bonus + row.awufBonus),
+  ]);
+
+  const csv = [header, ...body]
+    .map((line) => line.map((value) => escapeCsv(value)).join(","))
+    .join("\n");
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "registrations_history_players.csv";
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 export default function RegistrationsHistoryClient() {
@@ -178,7 +257,6 @@ export default function RegistrationsHistoryClient() {
   const [paging, setPaging] = useState(true);
   const [activeGroupBy, setActiveGroupBy] = useState<GroupBy>("day");
   const [rows, setRows] = useState<RegistrationRow[]>([]);
-  const [pagination, setPagination] = useState<Pagination>({ total: 0, per_page: 10, from: 0, to: 0, current_page: 1 });
   const [loading, setLoading] = useState(false);
 
   function updatePeriod(period: Period) {
@@ -197,9 +275,8 @@ export default function RegistrationsHistoryClient() {
       deposited: filters.deposited,
       verified: filters.verified,
       group_by: filters.groupBy,
-      paging,
     };
-    const response = await POSTREQUEST<any>(`/api/admin/reporting/login-history?page=${page}`, payload);
+    const response = await POSTREQUEST<unknown>(`/api/admin/reporting/login-history?page=${page}`, payload);
     setLoading(false);
 
     const body = asRecord(response.data);
@@ -210,16 +287,12 @@ export default function RegistrationsHistoryClient() {
 
     const rawRows = Array.isArray(body.data) ? body.data : Array.isArray(body.histories) ? body.histories : [];
     setRows(rawRows.map(mapRegistrationRow));
-    setPagination(paginationFrom(body, page, rawRows.length));
     setActiveGroupBy(filters.groupBy);
   }
 
   function resetFilter() {
     setFilters(defaultFilters());
     setPaging(true);
-    setActiveGroupBy("day");
-    setRows([]);
-    setPagination({ total: 0, per_page: 10, from: 0, to: 0, current_page: 1 });
   }
 
   return (
@@ -282,7 +355,7 @@ export default function RegistrationsHistoryClient() {
             </div>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto_auto] md:items-center">
+          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center">
             <label className="inline-flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
               <input type="checkbox" checked={paging} onChange={(event) => setPaging(event.target.checked)} className="h-4 w-4 rounded border-gray-300 text-brand-500" />
               Enable Paging
@@ -295,17 +368,14 @@ export default function RegistrationsHistoryClient() {
               <X size={16} />
               Clear all filters
             </button>
-            <div className="rounded-md bg-gray-50 px-3 py-2 text-xs text-gray-600 dark:bg-white/[0.03] dark:text-gray-400">
-              POST /api/admin/reporting/login-history?page={pagination.current_page}
-            </div>
           </div>
         </form>
       </section>
 
       {activeGroupBy === "player" ? (
-        <PlayerResults rows={rows} paging={paging} pagination={pagination} loading={loading} onPage={search} />
+        <PlayerResults rows={rows} loading={loading} />
       ) : (
-        <GroupedResults groupBy={activeGroupBy} rows={rows} paging={paging} pagination={pagination} loading={loading} onPage={search} />
+        <GroupedResults groupBy={activeGroupBy} rows={rows} loading={loading} />
       )}
     </div>
   );
@@ -314,42 +384,40 @@ export default function RegistrationsHistoryClient() {
 function GroupedResults({
   groupBy,
   rows,
-  paging,
-  pagination,
   loading,
-  onPage,
 }: {
   groupBy: GroupBy;
   rows: RegistrationRow[];
-  paging: boolean;
-  pagination: Pagination;
   loading: boolean;
-  onPage: (page: number) => Promise<void>;
 }) {
-  const totals = rows.reduce(
-    (sum, row) => ({
-      registrations: sum.registrations + row.count,
-      registeredDeposited: sum.registeredDeposited + row.registeredDeposited,
-      firstDepositors: sum.firstDepositors + row.firstDepositors,
-      totalDeposit: sum.totalDeposit + row.totalDeposit,
-      turnover: sum.turnover + row.turnover,
-      ngr: sum.ngr + calcNgr(row),
-      bonus: sum.bonus + row.bonus,
-    }),
-    { registrations: 0, registeredDeposited: 0, firstDepositors: 0, totalDeposit: 0, turnover: 0, ngr: 0, bonus: 0 },
-  );
-
   return (
     <section className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
       <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-800">
-        <h2 className="text-base font-semibold text-gray-900 dark:text-white">Results grouped by {groupBy.replace("_", " ")}</h2>
-        <span className="rounded-md border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-600 dark:border-gray-800 dark:text-gray-300">Excel export</span>
+        <h2 className="text-base font-semibold text-gray-900 dark:text-white">Results</h2>
+        <button
+          type="button"
+          onClick={() => exportGroupedRows(rows, groupBy)}
+          className="inline-flex items-center gap-2 rounded-md border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-900"
+        >
+          <Download size={14} />
+          Excel export
+        </button>
       </div>
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
           <thead className="bg-gray-50 dark:bg-gray-900">
             <tr>
-              {["Group", "Registrations", "Registered and Deposited", "First Depositors", "Conversion Ratio", "Total Deposit Amount", "Turnover", "NGR", "Bonus Spent"].map((head) => (
+              {[
+                groupedExportLabel(groupBy),
+                "Registrations",
+                "Registered and Deposited",
+                "First Depositors",
+                "Conversation Ratio",
+                "Total Deposit Amount",
+                "Turnover",
+                "NGR",
+                "Bonus Spent",
+              ].map((head) => (
                 <th key={head} className="whitespace-nowrap px-4 py-3 text-left font-semibold text-gray-600 dark:text-gray-300">{head}</th>
               ))}
             </tr>
@@ -364,50 +432,37 @@ function GroupedResults({
                 <td className="px-4 py-3 text-gray-700 dark:text-gray-300">0%</td>
                 <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{money(row.totalDeposit)}</td>
                 <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{money(row.turnover)}</td>
-                <td className={`px-4 py-3 ${calcNgr(row) < 0 ? "text-red-600 dark:text-red-400" : "text-gray-700 dark:text-gray-300"}`}>{money(calcNgr(row))}</td>
+                <td className={`px-4 py-3 ${calcNgr(row) < 0 ? "text-red-600 dark:text-red-400" : "text-gray-700 dark:text-gray-300"}`}>{money(calcGgr(row))}</td>
                 <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{money(row.bonus)}</td>
               </tr>
             ))}
             {!rows.length ? <tr><td colSpan={9} className="px-4 py-8 text-center text-sm text-gray-500">{loading ? "Loading report" : "No record found"}</td></tr> : null}
           </tbody>
-          <tfoot className="bg-gray-50 font-semibold dark:bg-gray-900">
-            <tr>
-              <td className="px-4 py-3 text-gray-700 dark:text-gray-300">Total</td>
-              <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{totals.registrations.toLocaleString()}</td>
-              <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{totals.registeredDeposited.toLocaleString()}</td>
-              <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{totals.firstDepositors.toLocaleString()}</td>
-              <td className="px-4 py-3 text-gray-700 dark:text-gray-300">0%</td>
-              <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{money(totals.totalDeposit)}</td>
-              <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{money(totals.turnover)}</td>
-              <td className={`px-4 py-3 ${totals.ngr < 0 ? "text-red-600 dark:text-red-400" : "text-gray-700 dark:text-gray-300"}`}>{money(totals.ngr)}</td>
-              <td className="px-4 py-3 text-gray-700 dark:text-gray-300">{money(totals.bonus)}</td>
-            </tr>
-          </tfoot>
         </table>
       </div>
-      {paging ? <PaginationSummary pagination={pagination} loading={loading} onPage={onPage} /> : null}
     </section>
   );
 }
 
 function PlayerResults({
   rows,
-  paging,
-  pagination,
   loading,
-  onPage,
 }: {
   rows: RegistrationRow[];
-  paging: boolean;
-  pagination: Pagination;
   loading: boolean;
-  onPage: (page: number) => Promise<void>;
 }) {
   return (
     <section className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
       <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-800">
-        <h2 className="text-base font-semibold text-gray-900 dark:text-white">Player Registrations</h2>
-        <span className="rounded-md border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-600 dark:border-gray-800 dark:text-gray-300">Excel export</span>
+        <h2 className="text-base font-semibold text-gray-900 dark:text-white">Results</h2>
+        <button
+          type="button"
+          onClick={() => exportPlayerRows(rows)}
+          className="inline-flex items-center gap-2 rounded-md border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-900"
+        >
+          <Download size={14} />
+          Excel export
+        </button>
       </div>
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
@@ -436,21 +491,7 @@ function PlayerResults({
           </tbody>
         </table>
       </div>
-      {paging ? <PaginationSummary pagination={pagination} loading={loading} onPage={onPage} /> : null}
     </section>
-  );
-}
-
-function PaginationSummary({ pagination, loading, onPage }: { pagination: Pagination; loading: boolean; onPage: (page: number) => Promise<void> }) {
-  const lastPage = pagination.last_page ?? Math.max(1, Math.ceil((pagination.total || 0) / (pagination.per_page || 1)));
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 px-5 py-4 text-sm text-gray-500 dark:border-gray-800 dark:text-gray-400">
-      <span>Showing {pagination.total ? `${pagination.from} to ${pagination.to} of ${pagination.total}` : "0"} entries</span>
-      <div className="flex gap-2">
-        <button type="button" disabled={pagination.current_page <= 1 || loading} onClick={() => void onPage(pagination.current_page - 1)} className="h-8 rounded-md border border-gray-300 px-3 disabled:opacity-40 dark:border-gray-700">Prev</button>
-        <button type="button" disabled={pagination.current_page >= lastPage || loading} onClick={() => void onPage(pagination.current_page + 1)} className="h-8 rounded-md border border-gray-300 px-3 disabled:opacity-40 dark:border-gray-700">Next</button>
-      </div>
-    </div>
   );
 }
 
