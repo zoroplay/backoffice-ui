@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Check } from "lucide-react";
 import { toast } from "sonner";
 
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
@@ -120,8 +121,17 @@ export default function SureOddsPaymentsPage() {
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">
                       {sureOddPaymentStatus(payment) === 0 ? (
+                        <button
+                          type="button"
+                          disabled
+                          aria-label="Mark treated"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-green-600 text-white opacity-60"
+                        >
+                          <Check size={14} />
+                        </button>
+                      ) : (
                         <span className="text-xs text-gray-500 dark:text-gray-400">-</span>
-                      ) : null}
+                      )}
                     </td>
                   </tr>
                 ))
