@@ -41,6 +41,39 @@ function messageFrom(data: unknown, fallback: string) {
   return String(record.message || record.error || fallback);
 }
 
+function getTransferDirection(params: {
+  action: TransferAction;
+  wallet: WalletType;
+  description: string;
+  agentUsername: string;
+}) {
+  const { action, wallet, description, agentUsername } = params;
+
+  if (wallet === "commission") {
+    return {
+      fromUser: agentUsername,
+      toUser: "System",
+      note: "Commission Withdrawal",
+    };
+  }
+
+  const note = description.trim() || agentUsername;
+
+  if (action === "withdraw") {
+    return {
+      fromUser: agentUsername,
+      toUser: "System",
+      note,
+    };
+  }
+
+  return {
+    fromUser: "System",
+    toUser: agentUsername,
+    note,
+  };
+}
+
 function BankingTab({ agentId, agent, onTransferComplete }: BankingTabProps) {
   const [form, setForm] = useState<TransferForm>({
     ...initialForm,
@@ -51,28 +84,13 @@ function BankingTab({ agentId, agent, onTransferComplete }: BankingTabProps) {
   const isCommissionTransfer = form.wallet === "commission";
 
   const transferDirection = useMemo(() => {
-    if (isCommissionTransfer) {
-      return {
-        fromUser: agent.username,
-        toUser: "System",
-        note: "Commission Withdrawal",
-      };
-    }
-
-    if (form.action === "withdraw") {
-      return {
-        fromUser: agent.username,
-        toUser: "System",
-        note: form.description || `withdraw to System`,
-      };
-    }
-
-    return {
-      fromUser: "System",
-      toUser: agent.username,
-      note: form.description || agent.username,
-    };
-  }, [agent.username, form.action, form.description, isCommissionTransfer]);
+    return getTransferDirection({
+      action: form.action,
+      wallet: form.wallet,
+      description: form.description,
+      agentUsername: agent.username,
+    });
+  }, [agent.username, form.action, form.description, form.wallet]);
 
   function updateForm<Key extends keyof TransferForm>(key: Key, value: TransferForm[Key]) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -94,15 +112,23 @@ function BankingTab({ agentId, agent, onTransferComplete }: BankingTabProps) {
       return;
     }
 
+    const nextTransferDirection = getTransferDirection({
+      action,
+      wallet: form.wallet,
+      description: form.description,
+      agentUsername: agent.username,
+    });
+
+    setForm((current) => ({ ...current, action }));
     setSubmitting(true);
     const response = isCommissionTransfer
-      ? await POSTREQUEST<any>(`/admin/wallet/withdraw-commission/${clientId()}`, {
+      ? await POSTREQUEST<unknown>(`/admin/wallet/withdraw-commission/${clientId()}`, {
           userId: agentId,
           amount: form.amount,
         })
-      : await POSTREQUEST<any>("/admin/wallet/funds-transfer", {
+      : await POSTREQUEST<unknown>("/admin/wallet/funds-transfer", {
           amount: form.amount,
-          description: transferDirection.note,
+          description: nextTransferDirection.note,
           action,
           userId: agentId,
           clientId: clientId(),
@@ -111,8 +137,8 @@ function BankingTab({ agentId, agent, onTransferComplete }: BankingTabProps) {
           wallet: form.wallet,
           subject: "Funds transfer",
           channel: "admin",
-          from_user: action === "withdraw" ? agent.username : "System",
-          to_user: action === "withdraw" ? "System" : agent.username,
+          from_user: nextTransferDirection.fromUser,
+          to_user: nextTransferDirection.toUser,
         });
     setSubmitting(false);
 
@@ -188,6 +214,7 @@ function BankingTab({ agentId, agent, onTransferComplete }: BankingTabProps) {
                 <button
                   type="button"
                   disabled={submitting}
+                  onFocus={() => updateForm("action", "deposit")}
                   onClick={() => submitTransfer("deposit")}
                   className="h-11 rounded-md bg-success-600 px-4 text-sm font-semibold text-white hover:bg-success-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
@@ -197,6 +224,7 @@ function BankingTab({ agentId, agent, onTransferComplete }: BankingTabProps) {
               <button
                 type="button"
                 disabled={submitting}
+                onFocus={() => updateForm("action", "withdraw")}
                 onClick={() => submitTransfer("withdraw")}
                 className="h-11 rounded-md bg-error-600 px-4 text-sm font-semibold text-white hover:bg-error-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
