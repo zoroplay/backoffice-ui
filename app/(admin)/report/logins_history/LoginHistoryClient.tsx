@@ -41,15 +41,6 @@ type LoginHistory = {
   operatingSystem: string;
 };
 
-type Pagination = {
-  total: number;
-  per_page: number;
-  from: number;
-  to: number;
-  current_page: number;
-  last_page?: number;
-};
-
 const periodOptions: { value: Period; label: string }[] = [
   { value: "today", label: "Today" },
   { value: "yesterday", label: "Yesterday" },
@@ -211,25 +202,6 @@ function mapRow(itemValue: unknown, index: number): LoginHistory {
   };
 }
 
-function paginationFrom(dataValue: unknown, page: number, count: number): Pagination {
-  const data = asRecord(dataValue);
-  const perPage = toNumber(data.per_page ?? data.perPage, count || 10);
-  const total = toNumber(data.total, count);
-  const currentPage = toNumber(data.current_page ?? data.currentPage, page);
-
-  return {
-    total,
-    per_page: perPage,
-    from: toNumber(data.from, total ? (currentPage - 1) * perPage + 1 : 0),
-    to: toNumber(data.to, Math.min(currentPage * perPage, total)),
-    current_page: currentPage,
-    last_page: toNumber(
-      data.last_page ?? data.lastPage,
-      perPage ? Math.max(1, Math.ceil(total / perPage)) : 1
-    ),
-  };
-}
-
 function exportRows(rows: LoginHistory[]) {
   if (!rows.length) {
     toast.error("No record found");
@@ -279,13 +251,6 @@ export default function LoginHistoryClient() {
   const [filters, setFilters] = useState<FilterState>(defaultFilters);
   const [paging, setPaging] = useState(true);
   const [rows, setRows] = useState<LoginHistory[]>([]);
-  const [pagination, setPagination] = useState<Pagination>({
-    total: 0,
-    per_page: 10,
-    from: 0,
-    to: 0,
-    current_page: 1,
-  });
   const [loading, setLoading] = useState(false);
 
   function updatePeriod(period: Period) {
@@ -302,7 +267,7 @@ export default function LoginHistoryClient() {
       client_type: filters.clientType,
       ip_address: filters.ipAddress,
     };
-    const response = await POSTREQUEST<any>(
+    const response = await POSTREQUEST<unknown>(
       `/api/admin/reporting/login-history?page=${page}`,
       payload
     );
@@ -321,14 +286,11 @@ export default function LoginHistoryClient() {
         : [];
     const mappedRows = rawRows.map(mapRow);
     setRows(mappedRows);
-    setPagination(paginationFrom(body, page, mappedRows.length));
   }
 
   function resetFilter() {
     setFilters(defaultFilters());
     setPaging(true);
-    setRows([]);
-    setPagination({ total: 0, per_page: 10, from: 0, to: 0, current_page: 1 });
   }
 
   return (
@@ -429,10 +391,6 @@ export default function LoginHistoryClient() {
             </button>
           </div>
 
-          <div className="rounded-md bg-gray-50 px-3 py-2 text-xs text-gray-600 dark:bg-white/[0.03] dark:text-gray-400">
-            POST /api/admin/reporting/login-history?page={pagination.current_page}{" "}
-            with period, from, to, client_type, username, and ip_address.
-          </div>
         </form>
       </section>
 
@@ -525,36 +483,6 @@ export default function LoginHistoryClient() {
             </tbody>
           </table>
         </div>
-        {paging ? (
-          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-800">
-            <span className="text-sm text-gray-600 dark:text-gray-300">
-              Showing{" "}
-              {pagination.total
-                ? `${pagination.from} to ${pagination.to} of ${pagination.total}`
-                : rows.length}{" "}
-              entries
-            </span>
-            <button
-              type="button"
-              disabled={pagination.current_page <= 1 || loading}
-              onClick={() => void search(pagination.current_page - 1)}
-              className="rounded-md border border-gray-300 px-3 py-1.5 text-sm disabled:opacity-40 dark:border-gray-700"
-            >
-              Previous
-            </button>
-            <span className="text-sm text-gray-600 dark:text-gray-300">
-              Page {pagination.current_page} of {pagination.last_page ?? 1}
-            </span>
-            <button
-              type="button"
-              disabled={pagination.current_page >= (pagination.last_page ?? 1) || loading}
-              onClick={() => void search(pagination.current_page + 1)}
-              className="rounded-md border border-gray-300 px-3 py-1.5 text-sm disabled:opacity-40 dark:border-gray-700"
-            >
-              Next
-            </button>
-          </div>
-        ) : null}
       </section>
     </div>
   );
