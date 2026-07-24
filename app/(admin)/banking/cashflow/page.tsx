@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -10,21 +11,27 @@ import TextArea from "@/components/form/input/TextArea";
 import Label from "@/components/form/Label";
 import Button from "@/components/ui/button/Button";
 import { Modal, ModalBody, ModalFooter, ModalHeader } from "@/components/ui/modal";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GETREQUEST, POSTREQUEST, DELETEREQUEST } from "@/utils/base_request";
 import { withAuth } from "@/utils/withAuth";
 
 type AnyRecord = Record<string, any>;
-type CashflowTab = "cashbooks" | "cash-in" | "cash-out" | "expenses" | "settings";
+export type CashflowTab = "cashbooks" | "cash-in" | "cash-out" | "expenses";
 type ModalType = "cash-in" | "cash-out" | "expense" | "expense-type" | "expense-category" | null;
 
-const tabs: Array<{ value: CashflowTab; label: string }> = [
-  { value: "cashbooks", label: "CashBooks" },
-  { value: "cash-in", label: "Cash In" },
-  { value: "cash-out", label: "Cash Out" },
-  { value: "expenses", label: "Expenses" },
-  { value: "settings", label: "Settings" },
+const tabs: Array<{ value: CashflowTab | "settings"; label: string; href: string }> = [
+  { value: "cashbooks", label: "CashBooks", href: "/banking/cashflow/cash-books" },
+  { value: "cash-in", label: "Cash In", href: "/banking/cashflow/cash-in" },
+  { value: "cash-out", label: "Cash Out", href: "/banking/cashflow/cash-out" },
+  { value: "expenses", label: "Expenses", href: "/banking/cashflow/expenses" },
+  { value: "settings", label: "Settings", href: "/banking/cashflow/settings" },
 ];
+
+const breadcrumbTitle: Record<CashflowTab, string> = {
+  cashbooks: "Cash Books",
+  "cash-in": "Cash In",
+  "cash-out": "Cash Out",
+  expenses: "Expenses",
+};
 
 const statusOptions = [
   { value: "", label: "All" },
@@ -116,8 +123,7 @@ const blankMovementForm = {
   comment: "",
 };
 
-function CashflowPage() {
-  const [activeTab, setActiveTab] = useState<CashflowTab>("cashbooks");
+export function CashflowView({ activeTab = "cashbooks" }: { activeTab?: CashflowTab }) {
   const [loading, setLoading] = useState(false);
   const [agents, setAgents] = useState<AnyRecord[]>([]);
   const [cashbooks, setCashbooks] = useState<AnyRecord[]>([]);
@@ -393,7 +399,7 @@ function CashflowPage() {
 
   return (
     <div className="space-y-6 p-4">
-      <PageBreadcrumb pageTitle="Cash Books" />
+      <PageBreadcrumb pageTitle={breadcrumbTitle[activeTab]} />
 
       <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-950">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -409,16 +415,29 @@ function CashflowPage() {
         </div>
       </section>
 
-      <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as CashflowTab)}>
-        <TabsList className="h-auto flex-wrap rounded-lg border border-gray-200 bg-gray-50 p-1.5 dark:border-gray-800 dark:bg-gray-900">
-          {tabs.map((tab) => (
-            <TabsTrigger key={tab.value} value={tab.value} className="rounded-md px-4 py-2 text-sm">
-              {tab.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+      <section className="rounded-lg border border-gray-200 bg-white p-2 shadow-sm dark:border-gray-800 dark:bg-gray-950">
+        <div className="flex flex-wrap gap-2">
+          {tabs.map((tab) => {
+            const selected = activeTab === tab.value;
+            return (
+              <Link
+                key={tab.value}
+                href={tab.href}
+                className={`rounded-md px-4 py-2 text-sm font-medium transition ${
+                  selected
+                    ? "bg-brand-500 text-white"
+                    : "border border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-900"
+                }`}
+              >
+                {tab.label}
+              </Link>
+            );
+          })}
+        </div>
+      </section>
 
-        <TabsContent value="cashbooks" className="mt-4 space-y-4">
+      {activeTab === "cashbooks" ? (
+        <div className="space-y-4">
           <CashbookFilters filters={filters} agents={agentOptions} onChange={setFilters} onApply={() => void loadCashbooks()} />
           <Section title="Cashbooks">
             <Table
@@ -436,9 +455,11 @@ function CashflowPage() {
               loading={loading}
             />
           </Section>
-        </TabsContent>
+        </div>
+      ) : null}
 
-        <TabsContent value="cash-in" className="mt-4 space-y-4">
+      {activeTab === "cash-in" ? (
+        <div className="space-y-4">
           <MovementToolbar filters={filters} agents={agentOptions} title="Cash In" onChange={setFilters} onAdd={() => openMovementModal("cash-in")} onApply={() => void loadCashIn()} />
           <Section title="Cash In">
             <Table
@@ -454,9 +475,11 @@ function CashflowPage() {
               loading={loading}
             />
           </Section>
-        </TabsContent>
+        </div>
+      ) : null}
 
-        <TabsContent value="cash-out" className="mt-4 space-y-4">
+      {activeTab === "cash-out" ? (
+        <div className="space-y-4">
           <MovementToolbar filters={filters} agents={agentOptions} title="Cash Out" onChange={setFilters} onAdd={() => openMovementModal("cash-out")} onApply={() => void loadCashOut()} />
           <Section title="Cash Out">
             <Table
@@ -478,9 +501,11 @@ function CashflowPage() {
               loading={loading}
             />
           </Section>
-        </TabsContent>
+        </div>
+      ) : null}
 
-        <TabsContent value="expenses" className="mt-4 space-y-4">
+      {activeTab === "expenses" ? (
+        <div className="space-y-4">
           <MovementToolbar filters={filters} agents={agentOptions} title="Expenses" onChange={setFilters} onAdd={() => setModalType("expense")} onApply={() => void loadExpenses()} />
           <Section title="Expenses">
             <Table
@@ -497,40 +522,8 @@ function CashflowPage() {
               loading={loading}
             />
           </Section>
-        </TabsContent>
-
-        <TabsContent value="settings" className="mt-4 grid gap-4 xl:grid-cols-2">
-          <Section
-            title="Expense Type"
-            action={<Button type="button" size="sm" startIcon={<Plus size={16} />} onClick={() => setModalType("expense-type")}>New Expense Type</Button>}
-          >
-            <Table
-              columns={["Title", "Category", "Amount", "Action"]}
-              rows={expenseTypes.map((row) => [
-                String(row.title ?? "-"),
-                String(rowValue(asRecord(row.category), ["title"], row.category_id)),
-                money(row.amount),
-                <button key="edit" type="button" className="rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 dark:border-gray-700 dark:text-gray-200">Edit</button>,
-              ])}
-              loading={loading}
-            />
-          </Section>
-          <Section
-            title="Expense Category"
-            action={<Button type="button" size="sm" startIcon={<Plus size={16} />} onClick={() => setModalType("expense-category")}>New Expense Category</Button>}
-          >
-            <Table
-              columns={["Title", "Description", "Action"]}
-              rows={expenseCategories.map((row) => [
-                String(row.title ?? "-"),
-                String(row.description ?? "-"),
-                <button key="edit" type="button" className="rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 dark:border-gray-700 dark:text-gray-200">Edit</button>,
-              ])}
-              loading={loading}
-            />
-          </Section>
-        </TabsContent>
-      </Tabs>
+        </div>
+      ) : null}
 
       <CashflowModal
         modalType={modalType}
@@ -554,6 +547,10 @@ function CashflowPage() {
       />
     </div>
   );
+}
+
+function CashflowRoutePage() {
+  return <CashflowView activeTab="cashbooks" />;
 }
 
 function CashbookFilters({
@@ -898,4 +895,4 @@ function FormSelect({
   );
 }
 
-export default withAuth(CashflowPage);
+export default withAuth(CashflowRoutePage);
