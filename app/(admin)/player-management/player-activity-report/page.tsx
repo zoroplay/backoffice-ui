@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Download, Search } from "lucide-react";
 
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
@@ -12,6 +12,16 @@ import {
 } from "../components/PlayerManagementShell";
 
 type GroupBy = "player" | "day" | "month" | "client_type";
+type PlayerActivityRow = {
+  id: string;
+  group: string;
+  username: string;
+  name: string;
+  location: string;
+  sportsBalance: string;
+  virtualBalance: string;
+  total: string;
+};
 
 const groupOptions: Array<{ label: string; value: GroupBy }> = [
   { label: "Player", value: "player" },
@@ -29,46 +39,13 @@ function defaultDates() {
   };
 }
 
-function exportPlaceholderCsv() {
-  const rows = [
-    ["Group", "Username", "Name", "Location", "Sports Balance", "Virtual Balance", "Total"],
-    ["June", "N0.00", "N0.00", "N0.00", "0%", "", ""],
-  ];
-  const csv = rows
-    .map((line) => line.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(","))
-    .join("\n");
-
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = "player_activity_report.csv";
-  anchor.click();
-  URL.revokeObjectURL(url);
-}
-
 export default function PlayerActivityReportPage() {
   const [groupBy, setGroupBy] = useState<GroupBy>("player");
   const [dates, setDates] = useState(defaultDates);
   const [username, setUsername] = useState("");
   const [enablePaging, setEnablePaging] = useState(false);
   const [balanceValue, setBalanceValue] = useState("");
-
-  const rows = useMemo(
-    () => [
-      {
-        id: "placeholder-row",
-        group: "June",
-        username: "N0.00",
-        name: "N0.00",
-        location: "N0.00",
-        sportsBalance: "0%",
-        virtualBalance: "",
-        total: "",
-      },
-    ],
-    []
-  );
+  const rows: PlayerActivityRow[] = [];
 
   return (
     <div className="space-y-6 p-4">
@@ -191,7 +168,7 @@ export default function PlayerActivityReportPage() {
                 type="button"
                 variant="outline"
                 startIcon={<Download size={16} />}
-                onClick={exportPlaceholderCsv}
+                disabled={!rows.length}
               >
                 Export
               </Button>
