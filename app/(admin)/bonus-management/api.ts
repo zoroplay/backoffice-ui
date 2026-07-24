@@ -111,6 +111,28 @@ export type PowerBonusConfigValue = {
   }>;
 };
 
+export type CutXBonusRecord = {
+  id: string;
+  noLostGames: number;
+  minNoEvents: number;
+  minTotalOdds: number;
+  minStake: number;
+  maxPayable: number;
+  bonusType: string;
+  percentage: number;
+};
+
+export type CutXBonusFormValue = {
+  id?: string;
+  no_lost_games: string;
+  min_no_events: string;
+  min_total_odds: string;
+  min_stake: string;
+  max_payable: string;
+  bonus_type: string;
+  percentage: string;
+};
+
 function asRecord(value: unknown): AnyRecord {
   return value && typeof value === "object" && !Array.isArray(value)
     ? (value as AnyRecord)
@@ -143,6 +165,15 @@ function campaignListFrom(value: unknown) {
   const body = asRecord(value);
   if (Array.isArray(body.bonus)) return body.bonus;
   if (Array.isArray(body.data)) return body.data;
+  return [];
+}
+
+function cutXListFrom(value: unknown) {
+  const body = asRecord(value);
+  if (Array.isArray(body.data)) return body.data;
+  if (Array.isArray(body.results)) return body.results;
+  if (Array.isArray(body.bonus)) return body.bonus;
+  if (Array.isArray(value)) return value;
   return [];
 }
 
@@ -205,6 +236,20 @@ function mapPlayerBonusReport(value: unknown, index: number): PlayerBonusReportR
   };
 }
 
+function mapCutXBonus(value: unknown): CutXBonusRecord {
+  const row = asRecord(value);
+  return {
+    id: String(row.id ?? ""),
+    noLostGames: toNumber(row.no_lost_games),
+    minNoEvents: toNumber(row.min_no_events),
+    minTotalOdds: toNumber(row.min_total_odds),
+    minStake: toNumber(row.min_stake),
+    maxPayable: toNumber(row.max_payable),
+    bonusType: String(row.bonus_type ?? ""),
+    percentage: toNumber(row.percentage),
+  };
+}
+
 export function defaultBonusForm(): BonusFormValue {
   return {
     clientId: clientId(),
@@ -236,6 +281,18 @@ export function defaultCampaignForm(): CampaignFormValue {
     endDate: "",
     affiliateIds: "",
     trackierCampaignId: "",
+  };
+}
+
+export function defaultCutXBonusForm(): CutXBonusFormValue {
+  return {
+    no_lost_games: "",
+    min_no_events: "",
+    min_total_odds: "",
+    min_stake: "",
+    max_payable: "",
+    bonus_type: "",
+    percentage: "",
   };
 }
 
@@ -284,12 +341,59 @@ export function normalizeCampaignForm(record?: Partial<CampaignRecord> | null): 
   };
 }
 
+export function normalizeCutXBonusForm(record?: Partial<CutXBonusRecord> | null): CutXBonusFormValue {
+  const base = defaultCutXBonusForm();
+  if (!record) return base;
+
+  return {
+    id: record.id,
+    no_lost_games: record.noLostGames === undefined ? "" : String(record.noLostGames),
+    min_no_events: record.minNoEvents === undefined ? "" : String(record.minNoEvents),
+    min_total_odds: record.minTotalOdds === undefined ? "" : String(record.minTotalOdds),
+    min_stake: record.minStake === undefined ? "" : String(record.minStake),
+    max_payable: record.maxPayable === undefined ? "" : String(record.maxPayable),
+    bonus_type: record.bonusType ?? base.bonus_type,
+    percentage: record.percentage === undefined ? "" : String(record.percentage),
+  };
+}
+
 export async function fetchBonuses() {
   const response = await GETREQUEST<unknown>(`/admin/bonus/list?clientId=${encodeURIComponent(clientId())}`);
   if (!response.ok || responseFailed(response.data)) {
     throw new Error(response.error ?? responseMessage(response.data, "Unable to load bonuses"));
   }
   return bonusListFrom(response.data).map(mapBonus);
+}
+
+export async function fetchCutXBonuses() {
+  const response = await GETREQUEST<unknown>("/api/admin/settings/cut-x-bonuses");
+  if (!response.ok || responseFailed(response.data)) {
+    throw new Error(response.error ?? responseMessage(response.data, "Unable to load Cut X bonuses"));
+  }
+  return cutXListFrom(response.data).map(mapCutXBonus);
+}
+
+export async function saveCutXBonus(value: CutXBonusFormValue) {
+  const payload =
+    value.bonus_type === "percentage-on-winnings"
+      ? value
+      : { ...value, percentage: "" };
+
+  const response = await POSTREQUEST<unknown>("/api/admin/settings/save-cut-x-bonus", payload);
+  if (!response.ok || responseFailed(response.data)) {
+    throw new Error(response.error ?? responseMessage(response.data, "Unable to save Cut X bonus"));
+  }
+  return response.data;
+}
+
+export async function deleteCutXBonus(id: string) {
+  const response = await DELETEREQUEST<unknown>(
+    `/api/admin/settings/delete-cut-x-bonus/${encodeURIComponent(id)}`
+  );
+  if (!response.ok || responseFailed(response.data)) {
+    throw new Error(response.error ?? responseMessage(response.data, "Unable to delete Cut X bonus"));
+  }
+  return response.data;
 }
 
 export async function updateBonusStatus(id: string, status: number) {
