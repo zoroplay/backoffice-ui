@@ -6,16 +6,7 @@ import { toast } from "sonner";
 import { Calendar, Search, X } from "lucide-react";
 
 import { POSTREQUEST } from "@/utils/base_request";
-
-type Period =
-  | "today"
-  | "yesterday"
-  | "current_week"
-  | "last_week"
-  | "current_month"
-  | "last_month"
-  | "last_30_days"
-  | "date_range";
+import { periodOptions, rangeForPeriod, type Period } from "../liveReportApi";
 
 type Product = "sports" | "casino" | "games" | "virtual";
 
@@ -44,45 +35,12 @@ type Totals = {
   ggr: number;
 };
 
-const periodOptions: { value: Period; label: string }[] = [
-  { value: "today", label: "Today" },
-  { value: "yesterday", label: "Yesterday" },
-  { value: "current_week", label: "Current Week" },
-  { value: "last_week", label: "Last Week" },
-  { value: "current_month", label: "Current Month" },
-  { value: "last_month", label: "Last Month" },
-  { value: "last_30_days", label: "Last 30 Days" },
-  { value: "date_range", label: "Date Range" },
-];
-
 function defaultFilters(): FilterState {
   return {
     period: "today",
-    from: "22-07-2026 00:00:00",
-    to: "22-07-2026 23:59:59",
+    ...rangeForPeriod("today", "legacy"),
     product: "sports",
   };
-}
-
-function rangeForPeriod(period: Period): Pick<FilterState, "from" | "to"> {
-  switch (period) {
-    case "yesterday":
-      return { from: "21-07-2026 00:00:00", to: "21-07-2026 23:59:59" };
-    case "current_week":
-      return { from: "20-07-2026 00:00:00", to: "26-07-2026 23:59:59" };
-    case "last_week":
-      return { from: "13-07-2026 00:00:00", to: "19-07-2026 23:59:59" };
-    case "current_month":
-      return { from: "01-07-2026 00:00:00", to: "31-07-2026 23:59:59" };
-    case "last_month":
-      return { from: "01-06-2026 00:00:00", to: "30-06-2026 23:59:59" };
-    case "last_30_days":
-      return { from: "22-06-2026 00:00:00", to: "22-07-2026 23:59:59" };
-    case "today":
-    case "date_range":
-    default:
-      return { from: "22-07-2026 00:00:00", to: "22-07-2026 23:59:59" };
-  }
 }
 
 function toApiDate(value: string) {
@@ -138,7 +96,7 @@ export default function OnlineSalesClient() {
   const totalMargin = totals.turnover > 0 ? (totals.ggr / totals.turnover) * 100 : 0;
 
   function updatePeriod(period: Period) {
-    setFilters((current) => ({ ...current, period, ...rangeForPeriod(period) }));
+    setFilters((current) => ({ ...current, period, ...rangeForPeriod(period, "legacy") }));
   }
 
   async function search() {
