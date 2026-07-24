@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Calendar, Search, X } from "lucide-react";
+import { Calendar, Download, Search, X } from "lucide-react";
 
 import { POSTREQUEST } from "@/utils/base_request";
 import { periodOptions, rangeForPeriod, type Period } from "../liveReportApi";
@@ -86,6 +86,39 @@ function mapRow(itemValue: unknown, index: number): OnlineSaleRow {
   };
 }
 
+function escapeCsv(value: string | number) {
+  return `"${String(value).replace(/"/g, '""')}"`;
+}
+
+function exportRows(rows: OnlineSaleRow[]) {
+  if (!rows.length) {
+    toast.error("No record found");
+    return;
+  }
+
+  const header = ["Name", "# of Bets", "Turnover", "Winnings", "GGR", "Margin (%)"];
+  const body = rows.map((row) => [
+    row.username,
+    row.noOfBets,
+    money(row.turnover),
+    money(row.winnings),
+    money(row.ggr),
+    `${row.margin.toFixed(2)}%`,
+  ]);
+
+  const csv = [header, ...body]
+    .map((line) => line.map((value) => escapeCsv(value)).join(","))
+    .join("\n");
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "online_sales_report.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 export default function OnlineSalesClient() {
   const [filters, setFilters] = useState<FilterState>(defaultFilters);
   const [paging, setPaging] = useState(true);
@@ -106,7 +139,7 @@ export default function OnlineSalesClient() {
       to: toApiDate(filters.to),
       product: filters.product || "sports",
     };
-    const response = await POSTREQUEST<any>("/admin/players/online-sales-report", payload);
+    const response = await POSTREQUEST<unknown>("/admin/players/online-sales-report", payload);
     setLoading(false);
 
     const body = asRecord(response.data);
@@ -167,7 +200,7 @@ export default function OnlineSalesClient() {
             </select>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto_auto] md:items-center">
+          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center">
             <label className="inline-flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
               <input type="checkbox" checked={paging} onChange={(event) => setPaging(event.target.checked)} className="h-4 w-4 rounded border-gray-300 text-brand-500" />
               Enable Paging
@@ -180,16 +213,6 @@ export default function OnlineSalesClient() {
               <X size={16} />
               Clear all filters
             </button>
-            <div className="rounded-md bg-gray-50 px-3 py-2 text-xs text-gray-600 dark:bg-white/[0.03] dark:text-gray-400">
-              POST /admin/players/online-sales-report {`{ from: "${toApiDate(filters.from)}", to: "${toApiDate(filters.to)}", product: "${filters.product}" }`}
-            </div>
-          </div>
-
-          <div className="grid gap-3 md:grid-cols-4">
-            <Metric label="# of Bets" value={totals.bets.toLocaleString()} />
-            <Metric label="Turnover" value={money(totals.turnover)} />
-            <Metric label="Winnings" value={money(totals.winnings)} />
-            <Metric label="GGR" value={money(totals.ggr)} danger={totals.ggr < 0} />
           </div>
         </form>
       </section>
@@ -197,9 +220,14 @@ export default function OnlineSalesClient() {
       <section className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
         <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-800">
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">Results</h2>
-          <span className="rounded-md border border-gray-200 px-2.5 py-1 text-xs font-medium text-gray-600 dark:border-gray-800 dark:text-gray-300">
+          <button
+            type="button"
+            onClick={() => exportRows(rows)}
+            className="inline-flex items-center gap-2 rounded-md border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-900"
+          >
+            <Download size={14} />
             Excel export
-          </span>
+          </button>
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-800">
@@ -252,17 +280,7 @@ export default function OnlineSalesClient() {
             </tfoot>
           </table>
         </div>
-        {paging ? <div className="border-t border-gray-200 px-5 py-4 text-sm text-gray-500 dark:border-gray-800 dark:text-gray-400">Showing {rows.length} rows</div> : null}
       </section>
-    </div>
-  );
-}
-
-function Metric({ label, value, danger = false }: { label: string; value: string; danger?: boolean }) {
-  return (
-    <div className="rounded-md border border-gray-200 p-3 dark:border-gray-800">
-      <p className="text-xs font-medium uppercase text-gray-500 dark:text-gray-400">{label}</p>
-      <p className={`mt-1 text-lg font-semibold ${danger ? "text-red-600 dark:text-red-400" : "text-gray-900 dark:text-white"}`}>{value}</p>
     </div>
   );
 }
