@@ -1,3 +1,55 @@
+# [1.5.0](https://github.com/zoroplay/backoffice-ui/compare/v1.4.0...v1.5.0) (2026-07-26)
+
+
+### Bug Fixes
+
+* align accounting report parity ([515d777](https://github.com/zoroplay/backoffice-ui/commit/515d777848bf91597cccbbcb400932210925109f))
+* align banking cashflow page wrappers ([94fb481](https://github.com/zoroplay/backoffice-ui/commit/94fb4817e2dd755ffce3fd90e4bfb384f561f4c7))
+* align banking route wrappers with nuxt ([17931c3](https://github.com/zoroplay/backoffice-ui/commit/17931c339ec8fa15f4569c921158c5a4bbe5de4e))
+* align bonus management route wrappers ([a9b46bd](https://github.com/zoroplay/backoffice-ui/commit/a9b46bd5b9ce09c0761ac9684ab1d320cea77e6f))
+* align commission report route parity ([fd7d156](https://github.com/zoroplay/backoffice-ui/commit/fd7d156d58fdeeff42819c95a5df7a3304458efa))
+* align configuration route wrappers ([a289dde](https://github.com/zoroplay/backoffice-ui/commit/a289ddeafe1ff92cd870ece0d42e12ba78a2bae6))
+* align dashboard route copy and effects ([bab1c5e](https://github.com/zoroplay/backoffice-ui/commit/bab1c5e88326f989eca5958314b3650bebc0c5f9))
+* align gaming activity report parity ([242d0e1](https://github.com/zoroplay/backoffice-ui/commit/242d0e1f4ba0ae9ea5dbf016c3f07efc236cbf0a))
+* align login history report parity ([0f8e2e5](https://github.com/zoroplay/backoffice-ui/commit/0f8e2e5d8a4ed7217c42eda18869fd2de4b72a38))
+* align money transactions report parity ([971923f](https://github.com/zoroplay/backoffice-ui/commit/971923fbe71fca75d77bcba6c627f9823e2d724a))
+* align online sales report parity ([ad60dae](https://github.com/zoroplay/backoffice-ui/commit/ad60dae5f14d5b20011b534918c02a20f01ee1f7))
+* align partial shell routes with nuxt ([849af5d](https://github.com/zoroplay/backoffice-ui/commit/849af5d760a736f0a66352be21d44bd658ef06fa))
+* align payout transactions report parity ([6b2447b](https://github.com/zoroplay/backoffice-ui/commit/6b2447b522c40645fa054e1af5bd884fd0a0cc3e))
+* align player bonus report parity ([ad6bb30](https://github.com/zoroplay/backoffice-ui/commit/ad6bb30c71f2a0dc971f33d7a1d328153a155da4))
+* align player management route wrappers ([ac75992](https://github.com/zoroplay/backoffice-ui/commit/ac75992542e4023bc21be4f345f7c82c7faecfd7))
+* align registrations history report parity ([26bacc1](https://github.com/zoroplay/backoffice-ui/commit/26bacc1503d3f2205579dd339ef0d170dfa6d178))
+* align remaining ticket page wrappers ([f9d6bcf](https://github.com/zoroplay/backoffice-ui/commit/f9d6bcf84c74e08665c9228fddb6e2ee2594e1aa))
+* align retail cash report parity ([0fff5fe](https://github.com/zoroplay/backoffice-ui/commit/0fff5fe5210fc2cefd81bcb6520b2d2693d62f21))
+* align risk report page wrappers ([1677d1f](https://github.com/zoroplay/backoffice-ui/commit/1677d1f2f389dc50bfcd22630c60c1f51a1f3e3a))
+* align sales and net cash report parity ([1c9f0b6](https://github.com/zoroplay/backoffice-ui/commit/1c9f0b68a3725ee733df110d972a28ea4bc10e17))
+* align static admin route guards ([868b110](https://github.com/zoroplay/backoffice-ui/commit/868b110f1ee116d512b733178b826ebb7ab4706b))
+* align sure odds payments list parity ([4c3f1db](https://github.com/zoroplay/backoffice-ui/commit/4c3f1dbc65e02529ab5ae3f8cae3fd661be8f6db))
+* align system transactions report parity ([8e5bd5d](https://github.com/zoroplay/backoffice-ui/commit/8e5bd5d45c18c65c4bf81d59a19b6988fad174a6))
+* align tax report route parity ([01e06b0](https://github.com/zoroplay/backoffice-ui/commit/01e06b052364d50e98f51ff5e6e56c1b5ee36987))
+* align ticket route wrappers with nuxt ([8f3badd](https://github.com/zoroplay/backoffice-ui/commit/8f3badd9427448fe1ed2feab002dc2b25266e377))
+* align top bets endpoint contracts ([fe583b6](https://github.com/zoroplay/backoffice-ui/commit/fe583b630de90ad0669a4cd5a48b22ab35ab02f3))
+* **build:** complete auth rollout and unblock production build ([2bcb630](https://github.com/zoroplay/backoffice-ui/commit/2bcb630f4b301d8d42090fd457092db92ea4da59))
+* clean cashflow route parity copy and typing ([e5be51a](https://github.com/zoroplay/backoffice-ui/commit/e5be51a4e1f202d22d8b22e4a366683b3f0fc8ab))
+* clean content management route wrappers ([17f105b](https://github.com/zoroplay/backoffice-ui/commit/17f105bcfe13789ee56bb3f8e913e25db78f1e0c))
+* clean deposits withdrawals route parity copy ([4e3dc80](https://github.com/zoroplay/backoffice-ui/commit/4e3dc80b66596f868bd7c9c11d760b9679fbd8a1))
+* clean remaining configuration wrappers ([e3b51f1](https://github.com/zoroplay/backoffice-ui/commit/e3b51f13bf64c3fdd03d233769ca3b2706ad4e41))
+* clean remaining report page wrappers ([b50bc6c](https://github.com/zoroplay/backoffice-ui/commit/b50bc6caa2ed21352916ef1a5688e1ddacebfb79))
+* mirror sure odds payments action affordance ([99cc722](https://github.com/zoroplay/backoffice-ui/commit/99cc7225635a20c6e7c609f72faaefb21837308e))
+* remove extra account route pages ([d5193e6](https://github.com/zoroplay/backoffice-ui/commit/d5193e63ce54bee93551e42660834e574cce055a))
+* remove extra quick bet route alias ([c00cc1a](https://github.com/zoroplay/backoffice-ui/commit/c00cc1aa60f849897be7d2689bd14866206e7c99))
+* remove extra risk management route aliases ([38dc939](https://github.com/zoroplay/backoffice-ui/commit/38dc939a36adc9ba414da261bd6d7105679e22f9))
+* remove fake player activity report output ([0403a20](https://github.com/zoroplay/backoffice-ui/commit/0403a20f5ed85cc5bda8bc2ce9add8cb292b55a9))
+* remove report wrapper parity drift ([d6db18a](https://github.com/zoroplay/backoffice-ui/commit/d6db18ad56c4cf802d360f1681182d25e033b327))
+* wire sure odds routes to live cms endpoints ([0c01982](https://github.com/zoroplay/backoffice-ui/commit/0c01982f19a0a2f5af0447d85d35edb844a04e62))
+
+
+### Features
+
+* **auth:** hydrate fail-closed RBAC session from live APIs ([4892bff](https://github.com/zoroplay/backoffice-ui/commit/4892bfff3b0322aa985f73a4f0f1eec05885ea52))
+* **runtime:** centralize staging config and deployment defaults ([95e4708](https://github.com/zoroplay/backoffice-ui/commit/95e47085a84768b6ab8eb575b599337e03845f1b))
+* **ui:** enforce RBAC in navigation routes and actions ([d15d6a7](https://github.com/zoroplay/backoffice-ui/commit/d15d6a7eb179792ad035024ba7aeb2e5410cb336))
+
 # [1.4.0](https://github.com/zoroplay/backoffice-ui/compare/v1.3.0...v1.4.0) (2026-07-24)
 
 
