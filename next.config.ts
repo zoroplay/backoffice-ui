@@ -1,7 +1,76 @@
 import type { NextConfig } from "next";
+import path from "path";
+
+const defaultApiBase = "https://stag.sportsbookengine.com/api/v2";
+const defaultBettingApi = "https://bet.staging.sportsbookengine.com/v1";
+const defaultFixtureApi = "https://fixture.sportsbookengine.com";
+const defaultCasinoApi = "https://clientapi.sportsbookengine.com";
+const defaultClientId = "4";
+const defaultSiteKey = "SBE";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  outputFileTracingRoot: path.join(__dirname, ".."),
+  env: {
+    NEXT_PUBLIC_BASE_URL:
+      process.env.NEXT_PUBLIC_BASE_URL ??
+      process.env.NEXT_PUBLIC_NEW_API ??
+      defaultApiBase,
+    NEXT_PUBLIC_NEW_API:
+      process.env.NEXT_PUBLIC_NEW_API ??
+      process.env.NEXT_PUBLIC_BASE_URL ??
+      defaultApiBase,
+    NEXT_PUBLIC_BETTING_API:
+      process.env.NEXT_PUBLIC_BETTING_API ??
+      process.env.NEXT_PUBLIC_BETTING_API_URL ??
+      defaultBettingApi,
+    NEXT_PUBLIC_BETTING_API_URL:
+      process.env.NEXT_PUBLIC_BETTING_API_URL ??
+      process.env.NEXT_PUBLIC_BETTING_API ??
+      defaultBettingApi,
+    NEXT_PUBLIC_FIXTURE_API:
+      process.env.NEXT_PUBLIC_FIXTURE_API ??
+      process.env.NEXT_PUBLIC_FIXTURE_API_URL ??
+      defaultFixtureApi,
+    NEXT_PUBLIC_FIXTURE_API_URL:
+      process.env.NEXT_PUBLIC_FIXTURE_API_URL ??
+      process.env.NEXT_PUBLIC_FIXTURE_API ??
+      defaultFixtureApi,
+    NEXT_PUBLIC_CASINO_API:
+      process.env.NEXT_PUBLIC_CASINO_API ??
+      process.env.NEXT_PUBLIC_CASINO_API_URL ??
+      defaultCasinoApi,
+    NEXT_PUBLIC_CASINO_API_URL:
+      process.env.NEXT_PUBLIC_CASINO_API_URL ??
+      process.env.NEXT_PUBLIC_CASINO_API ??
+      defaultCasinoApi,
+    NEXT_PUBLIC_CLIENT_ID:
+      process.env.NEXT_PUBLIC_CLIENT_ID ?? process.env.clientId ?? defaultClientId,
+    NEXT_PUBLIC_SITE_KEY:
+      process.env.NEXT_PUBLIC_SITE_KEY ?? process.env.siteKey ?? defaultSiteKey,
+    NEXT_PUBLIC_CLIENT_CODE: process.env.NEXT_PUBLIC_CLIENT_CODE ?? "",
+    NEXT_PUBLIC_FIREBASE_API_KEY:
+      process.env.NEXT_PUBLIC_FIREBASE_API_KEY ??
+      "AIzaSyCD9sFj1k5_VpnKmT9RuPdTJ5SePxvVgTs",
+    NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:
+      process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ??
+      "sbe-dev-ecd57.firebaseapp.com",
+    NEXT_PUBLIC_FIREBASE_PROJECT_ID:
+      process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? "sbe-dev-ecd57",
+    NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET:
+      process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ??
+      "sbe-dev-ecd57.firebasestorage.app",
+    NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID:
+      process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID ?? "1011725862130",
+    NEXT_PUBLIC_FIREBASE_APP_ID:
+      process.env.NEXT_PUBLIC_FIREBASE_APP_ID ??
+      "1:1011725862130:web:c9eac5c0f535e3a3f83c6b",
+    NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID:
+      process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID ?? "G-ZQSDYTZ5CY",
+    clientId: process.env.clientId ?? defaultClientId,
+    newAPI: process.env.newAPI ?? defaultApiBase,
+    siteKey: process.env.siteKey ?? defaultSiteKey,
+  },
   typescript: {
     ignoreBuildErrors: process.env.SKIP_TYPE_CHECK === 'true',
   },

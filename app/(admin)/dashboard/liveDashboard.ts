@@ -1,4 +1,9 @@
 import { GETREQUEST } from "@/utils/base_request";
+import {
+  apiBaseUrl,
+  bettingApiUrl,
+  clientId as runtimeClientId,
+} from "@/utils/runtimeConfig";
 
 type AnyRecord = Record<string, any>;
 
@@ -78,34 +83,7 @@ const productColorMap: Record<string, string> = {
 };
 
 function clientId() {
-  return String(process.env.NEXT_PUBLIC_CLIENT_ID ?? "");
-}
-
-function envBase(...keys: string[]) {
-  for (const key of keys) {
-    const value = process.env[key as keyof NodeJS.ProcessEnv];
-    if (typeof value === "string" && value.trim()) {
-      return value.replace(/\/+$/, "");
-    }
-  }
-
-  return "";
-}
-
-function newApiBase() {
-  return envBase(
-    "NEXT_PUBLIC_NEW_API",
-    "NEXT_PUBLIC_NEW_API_URL",
-    "NEXT_PUBLIC_BASE_URL"
-  );
-}
-
-function bettingBase() {
-  return envBase(
-    "NEXT_PUBLIC_BETTING_API",
-    "NEXT_PUBLIC_BETTING_API_URL",
-    "NEXT_PUBLIC_BASE_URL"
-  );
+  return runtimeClientId();
 }
 
 function externalUrl(base: string, path: string) {
@@ -113,15 +91,11 @@ function externalUrl(base: string, path: string) {
 }
 
 function newApiUrl(path: string) {
-  const base = newApiBase();
-  if (!base) throw new Error("New API base URL is not configured.");
-  return externalUrl(base, path);
+  return externalUrl(apiBaseUrl(), path);
 }
 
 function bettingUrl(path: string) {
-  const base = bettingBase();
-  if (!base) throw new Error("Betting API base URL is not configured.");
-  return externalUrl(base, path);
+  return externalUrl(bettingApiUrl(), path);
 }
 
 function asRecord(value: unknown): AnyRecord {

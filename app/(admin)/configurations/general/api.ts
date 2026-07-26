@@ -2,6 +2,7 @@
 
 import { GETREQUEST, POSTREQUEST } from "@/utils/base_request";
 import { uploadFileToFirebase } from "@/utils/firebaseUpload";
+import { apiBaseUrl, clientId as runtimeClientId } from "@/utils/runtimeConfig";
 
 type AnyRecord = Record<string, any>;
 
@@ -61,26 +62,7 @@ export type GeneralSettingsValues = {
 };
 
 function clientId() {
-  return String(process.env.NEXT_PUBLIC_CLIENT_ID ?? "");
-}
-
-function envBase(...keys: string[]) {
-  for (const key of keys) {
-    const value = process.env[key as keyof NodeJS.ProcessEnv];
-    if (typeof value === "string" && value.trim()) {
-      return value.replace(/\/+$/, "");
-    }
-  }
-
-  return "";
-}
-
-function newApiBase() {
-  return envBase(
-    "NEXT_PUBLIC_NEW_API",
-    "NEXT_PUBLIC_NEW_API_URL",
-    "NEXT_PUBLIC_BASE_URL"
-  );
+  return runtimeClientId();
 }
 
 function externalUrl(base: string, path: string) {
@@ -88,11 +70,7 @@ function externalUrl(base: string, path: string) {
 }
 
 function newApiUrl(path: string) {
-  const base = newApiBase();
-  if (!base) {
-    throw new Error("New API base URL is not configured");
-  }
-  return externalUrl(base, path);
+  return externalUrl(apiBaseUrl(), path);
 }
 
 function asRecord(value: unknown): AnyRecord {

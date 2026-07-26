@@ -6,11 +6,16 @@ import {
   PATCHREQUEST,
   POSTREQUEST,
 } from "@/utils/base_request";
+import {
+  apiBaseUrl,
+  casinoApiUrl,
+  clientId as runtimeClientId,
+} from "@/utils/runtimeConfig";
 
 type AnyRecord = Record<string, any>;
 
 function clientId() {
-  return String(process.env.NEXT_PUBLIC_CLIENT_ID ?? "");
+  return runtimeClientId();
 }
 
 function asRecord(value: unknown): AnyRecord {
@@ -76,32 +81,12 @@ function requestSucceeded(value: unknown) {
   );
 }
 
-function externalBase(...keys: string[]) {
-  for (const key of keys) {
-    const value = process.env[key as keyof NodeJS.ProcessEnv];
-    if (typeof value === "string" && value.trim()) {
-      return value.replace(/\/+$/, "");
-    }
-  }
-  return "";
-}
-
 function externalUrl(base: string, path: string) {
   return `${base.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
 }
 
 async function requestExternalJson<T>(path: string): Promise<T> {
-  const base = externalBase(
-    "NEXT_PUBLIC_CASINO_API",
-    "NEXT_PUBLIC_CASINO_API_URL",
-    "NEXT_PUBLIC_BASE_URL"
-  );
-
-  if (!base) {
-    throw new Error("Casino API base URL is not configured");
-  }
-
-  const response = await fetch(externalUrl(base, path));
+  const response = await fetch(externalUrl(casinoApiUrl(), path));
   const body = (await response.json().catch(() => null)) as T | null;
 
   if (!response.ok) {
@@ -501,13 +486,7 @@ export async function saveExposureMonitorSettings(
 }
 
 function newApiPath(path: string) {
-  const base = externalBase(
-    "NEXT_PUBLIC_NEW_API",
-    "NEXT_PUBLIC_NEW_API_URL",
-    "NEXT_PUBLIC_BASE_URL"
-  );
-
-  return base ? externalUrl(base, path) : path;
+  return externalUrl(apiBaseUrl(), path);
 }
 
 type PaginatedMeta = {

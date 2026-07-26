@@ -1,32 +1,58 @@
 #!/usr/bin/env bash
 
-set -e  # Exit on any error
+set -euo pipefail
 
-# Change to correct directory
-cd ~/bo-ui
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ENV_FILE="${ROOT_DIR}/.env"
 
-# Note: .env file is used by docker-compose directly
-if [ -f .env ]; then
-    echo "Found .env file for docker-compose"
+APP_PORT="${APP_PORT:-8089}"
+COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-backoffice-ui}"
+APP_IMAGE_NAME="${APP_IMAGE_NAME:-backoffice-ui:staging}"
+
+if [[ -f "${ENV_FILE}" ]]; then
+  echo "Loading environment from ${ENV_FILE}"
+  set -a
+  # shellcheck disable=SC1090
+  source "${ENV_FILE}"
+  set +a
 else
-    echo "Warning: .env file not found"
+  echo "No .env file found. Using staging defaults from docker-compose.yml"
 fi
 
-# Create network if it doesn't exist
-docker network create sbenet || true
+command -v docker >/dev/null 2>&1 || {
+  echo "docker is required but not installed."
+  exit 1
+}
 
-# Stop existing containers
-docker compose down || true
+docker compose version >/dev/null 2>&1 || {
+  echo "docker compose is required but not available."
+  exit 1
+}
 
-# Pull latest images
-docker compose pull
+cd "${ROOT_DIR}"
 
-# Start services
-docker compose up -d
+echo "Ensuring docker network exists..."
+docker network create sbenet >/dev/null 2>&1 || true
 
-# Show running containers
-docker ps
+echo "Stopping existing compose stack..."
+docker compose down --remove-orphans || true
 
-echo "Deployment completed successfully"
+echo "Clearing any container bound to host port ${APP_PORT}..."
+docker ps -q --filter "publish=${APP_PORT}" | xargs -r docker stop | xargs -r docker rm || true
 
-     
+echo "Building ${APP_IMAGE_NAME}..."
+docker compose build --pull
+
+echo "Starting ${COMPOSE_PROJECT_NAME}..."
+docker compose up -d --remove-orphans
+
+echo "Waiting for startup..."
+sleep 10
+
+echo "Recent logs:"
+docker compose logs --tail=50
+
+echo "Running containers:"
+docker ps --filter "name=${COMPOSE_PROJECT_NAME}" --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+
+echo "Deployment completed. App should be reachable on http://localhost:${APP_PORT}"

@@ -1,4 +1,8 @@
 import { DELETEREQUEST, GETREQUEST, POSTREQUEST } from "@/utils/base_request";
+import {
+  clientId as runtimeClientId,
+  fixtureApiUrl,
+} from "@/utils/runtimeConfig";
 
 type AnyRecord = Record<string, unknown>;
 
@@ -37,7 +41,7 @@ type CreateTopBetPayload = {
 };
 
 function clientId() {
-  return String(process.env.NEXT_PUBLIC_CLIENT_ID ?? "");
+  return runtimeClientId();
 }
 
 function asRecord(value: unknown): AnyRecord {
@@ -46,33 +50,8 @@ function asRecord(value: unknown): AnyRecord {
     : {};
 }
 
-function envBase(...keys: string[]) {
-  for (const key of keys) {
-    const value = process.env[key as keyof NodeJS.ProcessEnv];
-    if (typeof value === "string" && value.trim()) {
-      return value.replace(/\/+$/, "");
-    }
-  }
-
-  return "";
-}
-
-function fixtureBase() {
-  return envBase(
-    "NEXT_PUBLIC_FIXTURE_API",
-    "NEXT_PUBLIC_FIXTURE_API_URL",
-    "NEXT_PUBLIC_BETTING_API",
-    "NEXT_PUBLIC_BETTING_API_URL",
-    "NEXT_PUBLIC_BASE_URL"
-  );
-}
-
 function fixtureUrl(path: string) {
-  const base = fixtureBase();
-  if (!base) {
-    throw new Error("Fixture API is not configured");
-  }
-
+  const base = fixtureApiUrl();
   return `${base}/${path.replace(/^\/+/, "")}`;
 }
 

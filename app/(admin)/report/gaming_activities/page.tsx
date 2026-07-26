@@ -6,6 +6,10 @@ import { Calendar, Download, Search, X } from "lucide-react";
 
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import { GETREQUEST } from "@/utils/base_request";
+import {
+  bettingApiUrl,
+  clientId as runtimeClientId,
+} from "@/utils/runtimeConfig";
 import { withAuth } from "@/utils/withAuth";
 
 type Period = "today" | "yesterday" | "7d" | "30d" | "ytd" | "date_range";
@@ -69,31 +73,16 @@ const groupOptions: { value: GroupBy; label: string }[] = [
   { value: "year", label: "Year" },
 ];
 
-function envBase(...keys: string[]) {
-  for (const key of keys) {
-    const value = process.env[key as keyof NodeJS.ProcessEnv];
-    if (typeof value === "string" && value.trim()) {
-      return value.replace(/\/+$/, "");
-    }
-  }
-
-  return "";
-}
-
 function externalUrl(base: string, path: string) {
   return `${base.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
 }
 
 function bettingBase() {
-  return envBase(
-    "NEXT_PUBLIC_BETTING_API",
-    "NEXT_PUBLIC_BETTING_API_URL",
-    "NEXT_PUBLIC_BASE_URL"
-  );
+  return bettingApiUrl();
 }
 
 function clientId() {
-  return String(process.env.NEXT_PUBLIC_CLIENT_ID ?? "");
+  return runtimeClientId();
 }
 
 function pad(value: number) {
