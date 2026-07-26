@@ -345,4 +345,4 @@ function Field({
 const inputClassName =
   "h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:border-brand-500 focus:outline-none dark:border-gray-700 dark:bg-gray-900 dark:text-white";
 
-export default withAuth(CutXPage, ["Cut X settings"]);
+export default withAuth(CutXPage);

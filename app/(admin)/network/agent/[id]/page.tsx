@@ -6,6 +6,7 @@ import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { withAuth } from "@/utils/withAuth";
 import { useAuth } from "@/context/AuthContext";
+import { PermissionName } from "@/utils/rbac";
 import { Agency } from "../../agency-list/columns";
 import { GETREQUEST } from "@/utils/base_request";
 import { asRecord, clientId, rowValue, toNumber } from "@/app/(admin)/tickets/components/ticketApiHelpers";
@@ -94,9 +95,8 @@ function AgentOverviewPage() {
   }
 
   const pageTitle = `Agent Overview (${agent.username})`;
-  const canAccessBanking = !session?.permissions?.length || can("Fund Network");
-  const canAccessCommissionProfile =
-    !session?.permissions?.length || can("Edit Commission Profile");
+  const canAccessBanking = can(PermissionName.FUND_NETWORK);
+  const canAccessCommissionProfile = can(PermissionName.EDIT_COMMISSION_PROFILE);
 
   return (
     <div className="space-y-6 p-4">

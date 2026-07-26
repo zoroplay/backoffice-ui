@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import Button from "@/components/ui/button/Button";
 import { useAuth } from "@/context/AuthContext";
 import { GETREQUEST, POSTREQUEST } from "@/utils/base_request";
+import { PermissionName } from "@/utils/rbac";
 
 type TicketVariant = "coupon" | "pool";
 
@@ -258,7 +259,7 @@ export default function PoolsTicketLookup({ variant }: { variant: TicketVariant 
     [tickets],
   );
 
-  const canAct = (permission: string) => !session?.permissions?.length || can(permission);
+  const canAct = (permission: string) => can(permission);
 
   async function getTickets(page = 1) {
     const targetShopId = shopId.trim();
@@ -537,13 +538,13 @@ function TicketRows({
         <td className="whitespace-nowrap px-3 py-2 text-gray-700 dark:text-gray-300">{ticket.settled_at ?? "-"}</td>
         <td className="whitespace-nowrap px-3 py-2">
           <div className="flex gap-1">
-            {Number(ticket.status) !== 2 && canAct("Cancel Ticket") ? (
+            {Number(ticket.status) !== 2 && canAct(PermissionName.CANCEL_TICKET) ? (
               <TicketAction action="lost" disabled={updatingTicketId === ticket.id} onClick={() => onUpdateTicket(ticket, "lost")} />
             ) : null}
-            {Number(ticket.status) !== 3 && canAct("Void Ticket") ? (
+            {Number(ticket.status) !== 3 && canAct(PermissionName.VOID_TICKET) ? (
               <TicketAction action="void" disabled={updatingTicketId === ticket.id} onClick={() => onUpdateTicket(ticket, "void")} />
             ) : null}
-            {Number(ticket.status) !== 1 && canAct("Mark as won") ? (
+            {Number(ticket.status) !== 1 && canAct(PermissionName.MARK_AS_WON) ? (
               <TicketAction action="won" disabled={updatingTicketId === ticket.id} onClick={() => onUpdateTicket(ticket, "won")} />
             ) : null}
           </div>

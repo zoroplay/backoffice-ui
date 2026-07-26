@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import Button from "@/components/ui/button/Button";
 import { useAuth } from "@/context/AuthContext";
 import { GETREQUEST, POSTREQUEST } from "@/utils/base_request";
+import { PermissionName } from "@/utils/rbac";
 
 type SalesVariant = "coupon-sales" | "sales-overview";
 
@@ -276,7 +277,7 @@ export default function PoolsSalesReport({ variant }: { variant: SalesVariant })
     [rows],
   );
 
-  const canAct = (permission: string) => !session?.permissions?.length || can(permission);
+  const canAct = (permission: string) => can(permission);
 
   async function getSales(page = 1) {
     setLoading(true);
@@ -644,7 +645,7 @@ function TicketTable({
             <td className="whitespace-nowrap px-3 py-2 text-gray-700 dark:text-gray-300">{ticket.settled_at ?? "-"}</td>
             <td className="whitespace-nowrap px-3 py-2">
               <div className="flex gap-1">
-                {Number(ticket.status) !== 2 && canAct("Cancel Ticket") ? (
+                {Number(ticket.status) !== 2 && canAct(PermissionName.CANCEL_TICKET) ? (
                   <button
                     type="button"
                     disabled={updatingTicketId === ticket.id}
@@ -654,7 +655,7 @@ function TicketTable({
                     Cancel
                   </button>
                 ) : null}
-                {Number(ticket.status) !== 3 && canAct("Void Ticket") ? (
+                {Number(ticket.status) !== 3 && canAct(PermissionName.VOID_TICKET) ? (
                   <button
                     type="button"
                     disabled={updatingTicketId === ticket.id}
@@ -664,7 +665,7 @@ function TicketTable({
                     Void
                   </button>
                 ) : null}
-                {Number(ticket.status) !== 1 && canAct("Mark as won") ? (
+                {Number(ticket.status) !== 1 && canAct(PermissionName.MARK_AS_WON) ? (
                   <button
                     type="button"
                     disabled={updatingTicketId === ticket.id}

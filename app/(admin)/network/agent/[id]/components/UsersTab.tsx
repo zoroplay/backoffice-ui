@@ -16,6 +16,7 @@ import {
 } from "@/app/(admin)/tickets/components/ticketApiHelpers";
 import { GETREQUEST, POSTREQUEST, PUTREQUEST } from "@/utils/base_request";
 import { useAuth } from "@/context/AuthContext";
+import { PermissionName } from "@/utils/rbac";
 
 type RoleOption = {
   id: string;
@@ -179,7 +180,7 @@ export default function UsersTab({ agentId }: UsersTabProps) {
     conf_password: "",
   });
   const [changingPassword, setChangingPassword] = useState(false);
-  const canDeleteUser = !session?.permissions?.length || can("Delete User");
+  const canDeleteUser = can(PermissionName.DELETE_USER);
 
   const loadUsers = useCallback(async (page = 1, roleId = "") => {
     setLoading(true);

@@ -11,6 +11,7 @@ import { TicketSection } from "../components/TicketOpsShell";
 import EditTicketModal from "../components/EditTicketModal";
 import { GETREQUEST, POSTREQUEST } from "@/utils/base_request";
 import { useAuth } from "@/context/AuthContext";
+import { PermissionName } from "@/utils/rbac";
 
 type UnsettledBet = {
   id: string;
@@ -141,7 +142,7 @@ export default function UnsettledBetsPage() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [editingTicket, setEditingTicket] = useState<UnsettledBet | null>(null);
 
-  const canAct = (permission: string) => !session?.permissions?.length || can(permission);
+  const canAct = (permission: string) => can(permission);
 
   async function loadData(page = 1) {
     setLoading(true);
@@ -271,7 +272,7 @@ export default function UnsettledBetsPage() {
                     <td className="whitespace-nowrap px-4 py-3 text-gray-700 dark:text-gray-300">{bet.channel}</td>
                     <td className="whitespace-nowrap px-4 py-3">
                       <div className="flex gap-2">
-                        {canAct("Edit ticket") ? (
+                        {canAct(PermissionName.EDIT_TICKET) ? (
                           <button
                             type="button"
                             onClick={() => setEditingTicket(bet)}
@@ -281,7 +282,7 @@ export default function UnsettledBetsPage() {
                             <Pencil size={15} />
                           </button>
                         ) : null}
-                        {canAct("Delete ticket") ? (
+                        {canAct(PermissionName.DELETE_TICKET) ? (
                           <button
                             type="button"
                             disabled={updatingId === bet.id}
@@ -292,7 +293,7 @@ export default function UnsettledBetsPage() {
                             <Trash2 size={15} />
                           </button>
                         ) : null}
-                        {canAct("Cancel Ticket") && bet.status !== 2 ? (
+                        {canAct(PermissionName.CANCEL_TICKET) && bet.status !== 2 ? (
                           <button
                             type="button"
                             disabled={updatingId === bet.id}
@@ -303,7 +304,7 @@ export default function UnsettledBetsPage() {
                             <X size={15} />
                           </button>
                         ) : null}
-                        {canAct("Void Ticket") && bet.status !== 3 ? (
+                        {canAct(PermissionName.VOID_TICKET) && bet.status !== 3 ? (
                           <button
                             type="button"
                             disabled={updatingId === bet.id}
@@ -314,7 +315,7 @@ export default function UnsettledBetsPage() {
                             <Ban size={15} />
                           </button>
                         ) : null}
-                        {canAct("Mark as won") && bet.status !== 1 ? (
+                        {canAct(PermissionName.MARK_AS_WON) && bet.status !== 1 ? (
                           <button
                             type="button"
                             disabled={updatingId === bet.id}

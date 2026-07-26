@@ -31,6 +31,7 @@ import {
 } from "@/app/(admin)/tickets/components/ticketApiHelpers";
 import { GETREQUEST, POSTREQUEST } from "@/utils/base_request";
 import { useAuth } from "@/context/AuthContext";
+import { PermissionName } from "@/utils/rbac";
 
 type Period =
   | "today"
@@ -236,8 +237,7 @@ export default function OpenBetsTab({ agentId }: OpenBetsTabProps) {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [editingTicket, setEditingTicket] = useState<TicketEditSeed | null>(null);
 
-  const canAct = (permission: string) =>
-    !session?.permissions?.length || can(permission);
+  const canAct = (permission: string) => can(permission);
 
   async function getResults(page = 1, nextFilter = filter) {
     setLoading(true);
@@ -468,7 +468,7 @@ export default function OpenBetsTab({ agentId }: OpenBetsTabProps) {
                   <td className="whitespace-nowrap px-4 py-3 text-gray-700 dark:text-gray-300">{bet.source}</td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-2">
-                      {canAct("Edit ticket") ? (
+                      {canAct(PermissionName.EDIT_TICKET) ? (
                         <button
                           type="button"
                           onClick={() => setEditingTicket(toEditTicketSeed(bet))}
@@ -477,7 +477,7 @@ export default function OpenBetsTab({ agentId }: OpenBetsTabProps) {
                           <Pencil size={14} />
                         </button>
                       ) : null}
-                      {canAct("Delete ticket") ? (
+                      {canAct(PermissionName.DELETE_TICKET) ? (
                         <button
                           type="button"
                           disabled={updatingId === bet.id}
@@ -487,7 +487,7 @@ export default function OpenBetsTab({ agentId }: OpenBetsTabProps) {
                           <Trash2 size={14} />
                         </button>
                       ) : null}
-                      {canAct("Cancel Ticket") && Number(bet.raw.status) !== 2 ? (
+                      {canAct(PermissionName.CANCEL_TICKET) && Number(bet.raw.status) !== 2 ? (
                         <button
                           type="button"
                           disabled={updatingId === bet.id}
@@ -497,7 +497,7 @@ export default function OpenBetsTab({ agentId }: OpenBetsTabProps) {
                           <X size={14} />
                         </button>
                       ) : null}
-                      {canAct("Void Ticket") && Number(bet.raw.status) !== 3 ? (
+                      {canAct(PermissionName.VOID_TICKET) && Number(bet.raw.status) !== 3 ? (
                         <button
                           type="button"
                           disabled={updatingId === bet.id}
@@ -507,7 +507,7 @@ export default function OpenBetsTab({ agentId }: OpenBetsTabProps) {
                           <Ban size={14} />
                         </button>
                       ) : null}
-                      {canAct("Mark as won") && Number(bet.raw.status) !== 1 ? (
+                      {canAct(PermissionName.MARK_AS_WON) && Number(bet.raw.status) !== 1 ? (
                         <button
                           type="button"
                           disabled={updatingId === bet.id}

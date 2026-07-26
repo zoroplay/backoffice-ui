@@ -11,15 +11,15 @@ import { navItems, othersItems, type NavItem } from "./navigation";
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered, toggleMobileSidebar } = useSidebar();
-  const { session, can } = useAuth();
+  const { can } = useAuth();
   const pathname = usePathname();
 
   const isAllowed = useCallback(
     (permission?: string) => {
-      if (!permission || !session?.permissions?.length) return true;
+      if (!permission) return true;
       return can(permission);
     },
-    [can, session?.permissions?.length]
+    [can]
   );
 
   const visibleMenuItems = useCallback(
