@@ -14,7 +14,7 @@ export default function RoutePermissionGate({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { session, can, isReady } = useAuth();
+  const { can, isReady } = useAuth();
 
   const requiredPermission = useMemo(
     () => getRequiredPermissionForRoute(pathname),

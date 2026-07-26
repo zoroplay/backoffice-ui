@@ -256,7 +256,7 @@ function childColumns(variant: SalesVariant) {
 }
 
 export default function PoolsSalesReport({ variant }: { variant: SalesVariant }) {
-  const { can, session } = useAuth();
+  const { can } = useAuth();
   const [filters, setFilters] = useState<FilterData>(() => defaultFilters());
   const [paging, setPaging] = useState(true);
   const [rows, setRows] = useState<SalesRow[]>([]);

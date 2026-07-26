@@ -192,13 +192,12 @@ function mapOpenBet(value: unknown, index: number): OpenBet {
 }
 
 export default function OpenBetsPage() {
-  const { can, session } = useAuth();
+  const { can } = useAuth();
   const [filter, setFilter] = useState<OpenBetFilter>(() => defaultFilter());
   const [rows, setRows] = useState<OpenBet[]>([]);
   const [pagination, setPagination] = useState<Pagination>(emptyPagination);
   const [totalTickets, setTotalTickets] = useState(0);
   const [totalStake, setTotalStake] = useState(0);
-  const [totalWinnings, setTotalWinnings] = useState(0);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -232,7 +231,6 @@ export default function OpenBetsPage() {
     setRows(mappedRows);
     setTotalTickets(toNumber(data.count, mappedRows.length));
     setTotalStake(toNumber(totals.totalStake));
-    setTotalWinnings(toNumber(totals.totalWinnings));
     setPagination(
       paginationFrom(
         {

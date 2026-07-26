@@ -23,7 +23,7 @@ export function BankingPageShell({
   children,
 }: {
   title: string;
-  description: string;
+  description?: string;
   children: ReactNode;
 }) {
   return (
@@ -35,9 +35,11 @@ export function BankingPageShell({
             <h1 className="text-xl font-semibold text-gray-900 dark:text-white">
               {title}
             </h1>
-            <p className="mt-2 max-w-4xl text-sm leading-6 text-gray-600 dark:text-gray-400">
-              {description}
-            </p>
+            {description ? (
+              <p className="mt-2 max-w-4xl text-sm leading-6 text-gray-600 dark:text-gray-400">
+                {description}
+              </p>
+            ) : null}
           </div>
           <Link
             href="/banking/cashflow"

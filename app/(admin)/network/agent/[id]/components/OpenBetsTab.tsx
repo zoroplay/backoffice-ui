@@ -225,7 +225,7 @@ function toApiDateTime(value: string) {
 }
 
 export default function OpenBetsTab({ agentId }: OpenBetsTabProps) {
-  const { can, session } = useAuth();
+  const { can } = useAuth();
   const [filter, setFilter] = useState<AgentOpenBetFilter>(() => defaultFilter());
   const [rows, setRows] = useState<AgentOpenBet[]>([]);
   const [pagination, setPagination] = useState<Pagination>(emptyPagination);

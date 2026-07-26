@@ -128,7 +128,7 @@ function paginationFrom(value: unknown, page: number, count: number): Pagination
 }
 
 export default function UnsettledBetsPage() {
-  const { can, session } = useAuth();
+  const { can } = useAuth();
   const [rows, setRows] = useState<UnsettledBet[]>([]);
   const [pagination, setPagination] = useState<Pagination>({
     total: 0,

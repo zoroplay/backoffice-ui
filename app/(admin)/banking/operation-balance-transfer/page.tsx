@@ -52,9 +52,11 @@ function responseMessage(value: unknown, fallback: string) {
 
 function responseRows(value: unknown) {
   const body = asRecord(value);
+  const nestedData = asRecord(body.data).data;
+  const nestedItems = asRecord(body.data).items;
   if (Array.isArray(body.data)) return body.data;
-  if (Array.isArray(asRecord(body.data).data)) return asRecord(body.data).data;
-  if (Array.isArray(asRecord(body.data).items)) return asRecord(body.data).items;
+  if (Array.isArray(nestedData)) return nestedData;
+  if (Array.isArray(nestedItems)) return nestedItems;
   return [];
 }
 

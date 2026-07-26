@@ -56,8 +56,9 @@ function messageFrom(value: unknown, fallback: string) {
 
 function recordsFrom(value: unknown) {
   const body = asRecord(value);
+  const nestedData = asRecord(body.data).data;
   if (Array.isArray(body.data)) return body.data.map(asRecord);
-  if (Array.isArray(asRecord(body.data).data)) return asRecord(body.data).data.map(asRecord);
+  if (Array.isArray(nestedData)) return nestedData.map(asRecord);
   if (Array.isArray(body.results)) return body.results.map(asRecord);
   if (Array.isArray(value)) return value.map(asRecord);
   return [];

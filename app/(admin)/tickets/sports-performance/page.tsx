@@ -1,3 +1,5 @@
+"use client";
+
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import { withAuth } from "@/utils/withAuth";
 

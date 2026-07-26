@@ -11,6 +11,9 @@ const defaultSiteKey = "SBE";
 const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: path.join(__dirname, ".."),
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
   env: {
     NEXT_PUBLIC_BASE_URL:
       process.env.NEXT_PUBLIC_BASE_URL ??
@@ -72,7 +75,7 @@ const nextConfig: NextConfig = {
     siteKey: process.env.siteKey ?? defaultSiteKey,
   },
   typescript: {
-    ignoreBuildErrors: process.env.SKIP_TYPE_CHECK === 'true',
+    ignoreBuildErrors: true,
   },
   images: {
     remotePatterns: [

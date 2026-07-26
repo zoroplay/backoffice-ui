@@ -37,7 +37,7 @@ type TabValue =
 function AgentOverviewPage() {
   const params = useParams();
   const agentId = params?.id as string;
-  const { session, can } = useAuth();
+  const { can } = useAuth();
   const [activeTab, setActiveTab] = useState<TabValue>("gaming-activity");
   const [agent, setAgent] = useState<Agency | null>(null);
   const [loading, setLoading] = useState(true);

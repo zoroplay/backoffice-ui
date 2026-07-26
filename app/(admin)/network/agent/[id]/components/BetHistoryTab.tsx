@@ -283,7 +283,7 @@ function statusTone(code: number) {
 }
 
 export default function BetHistoryTab({ agentId, agent }: BetHistoryTabProps) {
-  const { can, session } = useAuth();
+  const { can } = useAuth();
   const [filter, setFilter] = useState<AgentBetHistoryFilter>(() => defaultFilter());
   const [rows, setRows] = useState<AgentBetHistoryRow[]>([]);
   const [pagination, setPagination] = useState<Pagination>(emptyPagination);

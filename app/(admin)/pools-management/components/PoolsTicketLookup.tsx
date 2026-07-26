@@ -240,7 +240,7 @@ function childColumns(variant: TicketVariant) {
 }
 
 export default function PoolsTicketLookup({ variant }: { variant: TicketVariant }) {
-  const { can, session } = useAuth();
+  const { can } = useAuth();
   const [filters, setFilters] = useState<FilterData>(() => defaultFilters());
   const [shopId, setShopId] = useState("");
   const [tickets, setTickets] = useState<TicketRow[]>([]);

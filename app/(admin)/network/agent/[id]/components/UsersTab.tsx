@@ -162,7 +162,7 @@ function recordsFrom(data: unknown): AnyRecord[] {
 }
 
 export default function UsersTab({ agentId }: UsersTabProps) {
-  const { session, can } = useAuth();
+  const { can } = useAuth();
   const [users, setUsers] = useState<AgentUser[]>([]);
   const [roles, setRoles] = useState<RoleOption[]>([]);
   const [states, setStates] = useState<StateOption[]>([]);

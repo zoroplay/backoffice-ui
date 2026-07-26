@@ -2,7 +2,7 @@
 
 import { withAuth } from "@/utils/withAuth";
 
-import { CashflowView } from "../page";
+import { CashflowView } from "../CashflowView";
 
 function CashInPage() {
   return <CashflowView activeTab="cash-in" />;
