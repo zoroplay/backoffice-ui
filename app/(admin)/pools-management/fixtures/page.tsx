@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Button from "@/components/ui/button/Button";
 import { Modal, ModalBody, ModalFooter, ModalHeader } from "@/components/ui/modal";
-import { getStoredToken } from "@/utils/session";
+import { getStoredToken, toAuthorizationToken } from "@/utils/session";
 import { withAuth } from "@/utils/withAuth";
 
 const POOL_SIZE = 49;
@@ -211,7 +211,7 @@ function authHeaders(json = true) {
   };
 
   if (json) headers["Content-Type"] = "application/json";
-  if (token) headers.Authorization = token;
+  if (token) headers.Authorization = toAuthorizationToken(token);
 
   return headers;
 }

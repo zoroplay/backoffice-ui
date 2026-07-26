@@ -1,4 +1,5 @@
-import { getStoredToken } from "@/utils/session";
+import { getStoredToken, toAuthorizationToken } from "@/utils/session";
+import { apiBaseUrl, clientCode, clientId, siteKey } from "@/utils/runtimeConfig";
 
 type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -20,7 +21,7 @@ function trimSlashes(value: string, side: "left" | "right" | "both" = "both") {
 function fullEndpoint(url: string) {
   if (/^https?:\/\//i.test(url)) return url;
 
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? "";
+  const baseUrl = apiBaseUrl();
   return `${trimSlashes(baseUrl, "right")}/${trimSlashes(url, "left")}`;
 }
 
@@ -65,23 +66,26 @@ async function createApiSignature(apiKeyHex: string) {
 }
 
 async function buildHeaders(includeJsonContentType = true) {
-  const clientId = process.env.NEXT_PUBLIC_CLIENT_ID ?? "";
-  const siteKey = process.env.NEXT_PUBLIC_SITE_KEY ?? "";
+  const resolvedClientId = clientId();
+  const resolvedSiteKey = siteKey();
   const token = getStoredToken();
-  const apiKey = clientId && siteKey ? await sha256Hex(`${clientId}:${siteKey}`) : "";
+  const apiKey =
+    resolvedClientId && resolvedSiteKey
+      ? await sha256Hex(`${resolvedClientId}:${resolvedSiteKey}`)
+      : "";
   const signature = apiKey ? await createApiSignature(apiKey) : "";
 
   const headers: Record<string, string> = {
-    "client-code": process.env.NEXT_PUBLIC_CLIENT_CODE ?? "",
-    "SBE-Client-ID": clientId,
-    "sbe-client-id": clientId,
+    "client-code": clientCode(),
+    "SBE-Client-ID": resolvedClientId,
+    "sbe-client-id": resolvedClientId,
   };
 
   if (includeJsonContentType) {
     headers["Content-Type"] = "application/json";
   }
 
-  if (token) headers.Authorization = token;
+  if (token) headers.Authorization = toAuthorizationToken(token);
   if (apiKey) headers["SBE-API-KEY"] = apiKey;
   if (signature) headers["SBE-API-SIGNATURE"] = signature;
 

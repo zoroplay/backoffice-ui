@@ -1,23 +1,13 @@
 import { GETREQUEST, POSTREQUEST } from "@/utils/base_request";
+import {
+  mapPermissionsResponse,
+  mapRolesResponse,
+} from "@/utils/rbac";
+export type { PermissionRecord, RoleRecord } from "@/utils/rbac";
 
 type AnyRecord = Record<string, any>;
 
 export type RoleType = "admin" | "agency" | "player";
-
-export type RoleRecord = {
-  id: string;
-  name: string;
-  type: RoleType | string;
-  description: string;
-  rolePermissions: string[];
-  raw: AnyRecord;
-};
-
-export type PermissionRecord = {
-  id: string;
-  name: string;
-  raw: AnyRecord;
-};
 
 export type RoleFormValue = {
   roleID?: string;
@@ -35,57 +25,9 @@ function asRecord(value: unknown): AnyRecord {
   return value && typeof value === "object" ? (value as AnyRecord) : {};
 }
 
-function stringValue(value: unknown, fallback = "") {
-  if (value === null || value === undefined) return fallback;
-  return String(value);
-}
-
-function listFrom(value: unknown): AnyRecord[] {
-  if (Array.isArray(value)) return value as AnyRecord[];
-
-  const record = asRecord(value);
-  if (Array.isArray(record.data)) return record.data as AnyRecord[];
-  if (Array.isArray(record.data?.data)) return record.data.data as AnyRecord[];
-
-  return [];
-}
-
 function requestSucceeded(value: unknown) {
   const record = asRecord(value);
   return record.success === true || record.status === true || record.status_code === 200 || record.status_code === 201;
-}
-
-function permissionIdFrom(value: unknown) {
-  const record = asRecord(value);
-  return stringValue(
-    record.permissionID ?? record.permissionId ?? record.permission_id ?? record.id
-  );
-}
-
-function roleFrom(value: unknown): RoleRecord {
-  const record = asRecord(value);
-  const rolePermissions = Array.isArray(record.role_permissions)
-    ? record.role_permissions.map(permissionIdFrom).filter(Boolean)
-    : [];
-
-  return {
-    id: stringValue(record.id ?? record.roleID),
-    name: stringValue(record.name),
-    type: stringValue(record.type),
-    description: stringValue(record.description),
-    rolePermissions,
-    raw: record,
-  };
-}
-
-function permissionFrom(value: unknown): PermissionRecord {
-  const record = asRecord(value);
-
-  return {
-    id: stringValue(record.id ?? record.permissionID),
-    name: stringValue(record.name),
-    raw: record,
-  };
 }
 
 export async function fetchRoles() {
@@ -95,7 +37,10 @@ export async function fetchRoles() {
     throw new Error(response.error ?? "Unable to load roles");
   }
 
-  return listFrom(response.data).map(roleFrom);
+  return mapRolesResponse(response.data).map((role) => ({
+    ...role,
+    type: role.type as RoleType | string,
+  }));
 }
 
 export async function fetchPermissions() {
@@ -105,7 +50,7 @@ export async function fetchPermissions() {
     throw new Error(response.error ?? "Unable to load permissions");
   }
 
-  return listFrom(response.data).map(permissionFrom);
+  return mapPermissionsResponse(response.data);
 }
 
 export async function saveRole(value: RoleFormValue) {

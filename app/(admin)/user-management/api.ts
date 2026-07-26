@@ -1,20 +1,17 @@
 import { DELETEREQUEST, GETREQUEST, POSTREQUEST, PUTREQUEST } from "@/utils/base_request";
 import { clientId } from "@/app/(admin)/tickets/components/ticketApiHelpers";
+import {
+  mapPermissionRecord,
+  mapRoleRecord,
+  type PermissionRecord,
+  type RoleRecord,
+} from "@/utils/rbac";
 
 type AnyRecord = Record<string, any>;
 
-export type AdminPermission = {
-  id: string;
-  name: string;
-  raw: AnyRecord;
-};
+export type AdminPermission = PermissionRecord;
 
-export type AdminRole = {
-  id: string;
-  name: string;
-  type: string;
-  raw: AnyRecord;
-};
+export type AdminRole = Pick<RoleRecord, "id" | "name" | "type" | "raw">;
 
 export type AdminUser = {
   id: string;
@@ -107,21 +104,16 @@ function requestSucceeded(value: unknown) {
 }
 
 function permissionFrom(value: unknown): AdminPermission {
-  const record = asRecord(value);
-  return {
-    id: stringValue(record.id ?? record.permissionID),
-    name: stringValue(record.name),
-    raw: record,
-  };
+  return mapPermissionRecord(value);
 }
 
 function roleFrom(value: unknown): AdminRole {
-  const record = asRecord(value);
+  const role = mapRoleRecord(value);
   return {
-    id: stringValue(record.id),
-    name: stringValue(record.name),
-    type: stringValue(record.type),
-    raw: record,
+    id: role.id,
+    name: role.name,
+    type: role.type,
+    raw: role.raw,
   };
 }
 

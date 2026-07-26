@@ -8,6 +8,15 @@ import Input from "@/components/form/input/InputField";
 import Label from "@/components/form/Label";
 import Button from "@/components/ui/button/Button";
 import { EyeCloseIcon, EyeIcon } from "@/app/icons";
+import { clientId as runtimeClientId } from "@/utils/runtimeConfig";
+import {
+  mapCurrentUserRecord,
+  mapPermissionsResponse,
+  mapRolesResponse,
+  resolveRoleForUser,
+  type RbacStatus,
+  withResolvedRolePermissions,
+} from "@/utils/rbac";
 import { GETREQUEST, POSTREQUEST } from "@/utils/base_request";
 import { getStoredSession, storeSession } from "@/utils/session";
 import { toast } from "sonner";
@@ -63,7 +72,7 @@ export default function SignInForm() {
     setLoading(true);
 
     try {
-      const clientId = process.env.NEXT_PUBLIC_CLIENT_ID ?? "";
+      const clientId = runtimeClientId();
       const response = await POSTREQUEST<any>("/auth/login?source=admin", {
         ...data,
         source: "admin",
@@ -76,7 +85,11 @@ export default function SignInForm() {
         return;
       }
 
-      storeSession(response.data, token);
+      const loginUser = mapCurrentUserRecord(response.data?.data);
+      storeSession(response.data, token, {
+        user: loginUser,
+        rbacStatus: "incomplete",
+      });
 
       const [detailsResponse, permissionsResponse, rolesResponse] = await Promise.all([
         clientId
@@ -86,37 +99,64 @@ export default function SignInForm() {
         GETREQUEST<any>("/admin/roles"),
       ]);
 
-      const userData = detailsResponse.ok
-        ? detailsResponse.data?.data ?? detailsResponse.data
-        : response.data?.data;
-      const permissions =
-        permissionsResponse.ok && Array.isArray(permissionsResponse.data?.data)
-          ? permissionsResponse.data.data.map((permission: any) => permission.name).filter(Boolean)
-          : [];
-      const roles =
-        rolesResponse.ok && Array.isArray(rolesResponse.data?.data)
-          ? rolesResponse.data.data
-          : [];
+      const user = detailsResponse.ok
+        ? mapCurrentUserRecord(detailsResponse.data?.data ?? detailsResponse.data)
+        : loginUser;
+      const permissionsCatalog = permissionsResponse.ok
+        ? mapPermissionsResponse(permissionsResponse.data)
+        : [];
+      const rolesCatalog = rolesResponse.ok ? mapRolesResponse(rolesResponse.data) : [];
+      const resolvedRole = withResolvedRolePermissions(
+        resolveRoleForUser(user, rolesCatalog, loginUser.roleId),
+        permissionsCatalog
+      );
+      const resolvedPermissionIds = resolvedRole?.permissionIds ?? [];
+      const resolvedPermissionNames = resolvedRole?.permissionNames ?? [];
+
+      let rbacStatus: RbacStatus = "ready";
+
+      if (!detailsResponse.ok || !permissionsResponse.ok || !rolesResponse.ok) {
+        rbacStatus = "incomplete";
+      } else if (!resolvedRole) {
+        rbacStatus = "invalid";
+      }
 
       const authData = {
         ...response.data,
         data: {
           ...response.data?.data,
-          ...(userData && typeof userData === "object" ? userData : {}),
+          ...(user?.raw ?? {}),
         },
       };
 
-      storeSession(authData, token, { permissions, roles });
-      toast.success("Login successful");
+      storeSession(authData, token, {
+        user,
+        role: resolvedRole,
+        permissions: resolvedPermissionNames,
+        permissionIds: resolvedPermissionIds,
+        rolesCatalog,
+        permissionsCatalog,
+        rbacStatus,
+      });
 
       const redirect =
         typeof window !== "undefined"
           ? new URLSearchParams(window.location.search).get("redirect")
           : null;
       const defaultPath =
-        authData.data?.role === "Customer Relations"
+        user.role === "Customer Relations"
           ? "/player-management/online-players-report"
           : "/dashboard";
+
+      if (rbacStatus === "ready") {
+        toast.success("Login successful");
+      } else {
+        toast.error(
+          rbacStatus === "invalid"
+            ? "Login succeeded, but your role permissions could not be resolved."
+            : "Login succeeded, but authorization data could not be fully loaded."
+        );
+      }
 
       router.push(redirect?.startsWith("/") ? redirect : defaultPath);
     } catch (err) {

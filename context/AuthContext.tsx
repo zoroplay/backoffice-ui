@@ -9,15 +9,25 @@ import React, {
   useState,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { clearSession, getStoredSession, hasPermission, type AuthSession } from "@/utils/session";
+import {
+  clearSession,
+  getStoredSession,
+  hasAnyPermission,
+  hasPermission,
+  hasRole,
+  type AuthSession,
+} from "@/utils/session";
 
 type AuthContextValue = {
   session: AuthSession | null;
   isReady: boolean;
   isAuthenticated: boolean;
+  isAuthorized: boolean;
   refreshSession: () => void;
   signOut: () => void;
   can: (permission: string) => boolean;
+  canAny: (permissions: string[]) => boolean;
+  hasRole: (roleName: string) => boolean;
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -60,9 +70,12 @@ export function AuthProvider({
       session,
       isReady,
       isAuthenticated: Boolean(session?.token),
+      isAuthorized: Boolean(session?.token) && session?.rbacStatus === "ready",
       refreshSession,
       signOut,
       can: (permission: string) => hasPermission(session, permission),
+      canAny: (permissions: string[]) => hasAnyPermission(session, permissions),
+      hasRole: (roleName: string) => hasRole(session, roleName),
     }),
     [isReady, refreshSession, session, signOut]
   );
@@ -88,9 +101,12 @@ export function useAuth() {
       session: null,
       isReady: true,
       isAuthenticated: false,
+      isAuthorized: false,
       refreshSession: () => {},
       signOut: () => {},
       can: () => false,
+      canAny: () => false,
+      hasRole: () => false,
     };
   }
 

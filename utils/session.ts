@@ -1,27 +1,30 @@
-export type Permission = string;
+import {
+  mapCurrentUserRecord,
+  mapPermissionRecord,
+  mapRoleRecord,
+  normalizePermissionIds,
+  normalizePermissionNames,
+  normalizeRbacStatus,
+  resolveRoleForUser,
+  type CurrentUserRecord,
+  type PermissionRecord,
+  type RbacStatus,
+  type RoleRecord,
+  withResolvedRolePermissions,
+} from "@/utils/rbac";
 
-export type Role = {
-  id?: number | string;
-  name?: string;
-  [key: string]: unknown;
-};
-
-export type AuthUser = {
-  id?: number | string;
-  name?: string;
-  username?: string;
-  email?: string;
-  role?: string;
-  permissions?: Permission[];
-  [key: string]: unknown;
-};
+export type AuthUser = CurrentUserRecord;
 
 export type AuthSession = {
   token: string;
   user: AuthUser | null;
   response: unknown;
-  permissions: Permission[];
-  roles: Role[];
+  role: RoleRecord | null;
+  permissions: string[];
+  permissionIds: string[];
+  rolesCatalog: RoleRecord[];
+  permissionsCatalog: PermissionRecord[];
+  rbacStatus: RbacStatus;
 };
 
 const TOKEN_KEY = "token";
@@ -46,14 +49,22 @@ function normalizeToken(rawToken: unknown): string {
   return String(rawToken);
 }
 
-function extractUser(response: any): AuthUser | null {
-  const data = response?.data;
+export function toAuthorizationToken(rawToken: unknown): string {
+  const token = normalizeToken(rawToken).trim();
 
-  if (!data) return null;
-  if (data.user && typeof data.user === "object") return data.user;
-  if (data.admin && typeof data.admin === "object") return data.admin;
-  if (data.username || data.email || data.name || data.role) return data;
-  return null;
+  if (!token) return "";
+  if (/^Bearer\s+/i.test(token)) return token;
+
+  return `Bearer ${token}`;
+}
+
+function extractUser(response: any): AuthUser | null {
+  const data = response?.user ?? response?.data?.user ?? response?.data?.admin ?? response?.data ?? response;
+
+  if (!data || typeof data !== "object") return null;
+
+  const mapped = mapCurrentUserRecord(data);
+  return mapped.id || mapped.username ? mapped : null;
 }
 
 function setSessionCookie(token: string) {
@@ -74,35 +85,107 @@ export function getStoredToken(): string {
 export function getStoredSession(): AuthSession | null {
   if (!canUseBrowserStorage()) return null;
 
-  const response = safeParse<any>(localStorage.getItem(AUTH_DATA_KEY));
+  const stored = safeParse<any>(localStorage.getItem(AUTH_DATA_KEY));
   const token = getStoredToken();
 
   if (!token) return null;
 
+  const user = extractUser(stored);
+  const rolesCatalogSource = stored?.rolesCatalog ?? stored?.roles ?? [];
+  const permissionsCatalogSource =
+    stored?.permissionsCatalog ??
+    (Array.isArray(stored?.permissions) &&
+    stored.permissions.every((entry: unknown) => entry && typeof entry === "object")
+      ? stored.permissions
+      : []);
+
+  const rolesCatalog = Array.isArray(rolesCatalogSource)
+    ? rolesCatalogSource.map(mapRoleRecord)
+    : [];
+  const permissionsCatalog = Array.isArray(permissionsCatalogSource)
+    ? permissionsCatalogSource.map(mapPermissionRecord)
+    : [];
+  const resolvedRole = withResolvedRolePermissions(
+    stored?.role
+      ? mapRoleRecord(stored.role)
+      : resolveRoleForUser(user, rolesCatalog, user?.roleId),
+    permissionsCatalog
+  );
+  const permissions = normalizePermissionNames(stored?.permissions);
+  const permissionIds = normalizePermissionIds(stored?.permissionIds);
+  const derivedPermissions = resolvedRole?.permissionNames ?? [];
+  const derivedPermissionIds = resolvedRole?.permissionIds ?? [];
+  const rbacStatus =
+    stored?.rbacStatus !== undefined
+      ? normalizeRbacStatus(stored.rbacStatus)
+      : resolvedRole || permissions.length > 0
+        ? "ready"
+        : "invalid";
+
   return {
     token,
-    user: extractUser(response),
-    response,
-    permissions: response?.permissions ?? [],
-    roles: response?.roles ?? [],
+    user,
+    response: stored?.response ?? stored,
+    role: resolvedRole,
+    permissions: permissions.length > 0 ? permissions : derivedPermissions,
+    permissionIds: permissionIds.length > 0 ? permissionIds : derivedPermissionIds,
+    rolesCatalog,
+    permissionsCatalog,
+    rbacStatus,
   };
 }
 
 export function storeSession(
   response: unknown,
   token: string,
-  access: Pick<AuthSession, "permissions" | "roles"> = {
-    permissions: [],
-    roles: [],
-  }
+  access: Partial<
+    Pick<
+      AuthSession,
+      | "user"
+      | "role"
+      | "permissions"
+      | "permissionIds"
+      | "rolesCatalog"
+      | "permissionsCatalog"
+      | "rbacStatus"
+    >
+  > = {}
 ) {
   if (!canUseBrowserStorage()) return;
 
   const normalizedToken = normalizeToken(token);
+  const normalizedUser = access.user ?? extractUser(response);
+  const rolesCatalog = Array.isArray(access.rolesCatalog) ? access.rolesCatalog : [];
+  const permissionsCatalog = Array.isArray(access.permissionsCatalog)
+    ? access.permissionsCatalog
+    : [];
+  const role = access.role ?? null;
+  const permissions = normalizePermissionNames(access.permissions ?? []);
+  const permissionIds = normalizePermissionIds(access.permissionIds ?? []);
   const payload =
     response && typeof response === "object"
-      ? { ...(response as Record<string, unknown>), ...access }
-      : { data: response, ...access };
+      ? {
+          ...(response as Record<string, unknown>),
+          response,
+          user: normalizedUser,
+          role,
+          permissions,
+          permissionIds,
+          rolesCatalog,
+          permissionsCatalog,
+          rbacStatus: access.rbacStatus ?? "incomplete",
+        }
+      : {
+          data: response,
+          response,
+          user: normalizedUser,
+          role,
+          permissions,
+          permissionIds,
+          rolesCatalog,
+          permissionsCatalog,
+          rbacStatus: access.rbacStatus ?? "incomplete",
+        };
 
   localStorage.setItem(TOKEN_KEY, JSON.stringify(normalizedToken));
   localStorage.setItem(AUTH_DATA_KEY, JSON.stringify(payload));
@@ -119,5 +202,24 @@ export function clearSession() {
 
 export function hasPermission(session: AuthSession | null, permission: string) {
   if (!permission) return true;
-  return Boolean(session?.permissions?.includes(permission));
+  if (!session || session.rbacStatus !== "ready") return false;
+  return session.permissions.includes(permission);
+}
+
+export function hasAnyPermission(
+  session: AuthSession | null,
+  permissions: string[]
+) {
+  if (!permissions.length) return true;
+  if (!session || session.rbacStatus !== "ready") return false;
+  return permissions.some((permission) => session.permissions.includes(permission));
+}
+
+export function hasRole(session: AuthSession | null, roleName: string) {
+  if (!roleName) return true;
+  if (!session || session.rbacStatus !== "ready") return false;
+  return (
+    session.role?.name === roleName ||
+    session.user?.role === roleName
+  );
 }

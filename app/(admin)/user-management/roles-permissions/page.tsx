@@ -138,7 +138,7 @@ function RolesPermissionsPage() {
 
   function openPermissions(role: RoleRecord) {
     setSelectedRole(role);
-    setSelectedPermissionIds(role.rolePermissions);
+    setSelectedPermissionIds(role.permissionIds);
   }
 
   function closePermissionsModal() {

@@ -1,5 +1,5 @@
 import { GETREQUEST, POSTREQUEST } from "@/utils/base_request";
-import { getStoredToken } from "@/utils/session";
+import { getStoredToken, toAuthorizationToken } from "@/utils/session";
 
 import { fetchSportsMenu, type CategoryNode, type SportNode, type TournamentNode } from "../sports-menu/api";
 
@@ -157,7 +157,7 @@ function authHeaders(json = true) {
   const token = getStoredToken();
 
   if (json) headers["Content-Type"] = "application/json";
-  if (token) headers.Authorization = token;
+  if (token) headers.Authorization = toAuthorizationToken(token);
 
   return headers;
 }
