@@ -55,7 +55,7 @@ export function siteKey() {
     process.env.NEXT_PUBLIC_SITE_KEY,
     process.env.siteKey,
     STAGING_SITE_KEY
-  );
+  ); 
 }
 
 export function clientCode() {

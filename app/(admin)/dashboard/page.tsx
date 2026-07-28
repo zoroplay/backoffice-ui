@@ -466,9 +466,18 @@ function DashboardPage() {
       const statistics = await fetchDashboardStatistics();
       setChartPoints(statistics.chartPoints);
       setChartSeries(statistics.chartSeries);
-      await loadRealtimePanels();
+    } catch (error) {
+      // Statistics chart is non-critical — log and continue; the dashboard still renders
+      console.warn("Dashboard statistics unavailable:", error instanceof Error ? error.message : error);
     } finally {
       setBootLoading(false);
+    }
+
+    // Load realtime panels independently so a stats failure doesn't block them
+    try {
+      await loadRealtimePanels();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to load dashboard panels.");
     }
   }, [loadRealtimePanels]);
 
