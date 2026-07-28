@@ -8,6 +8,7 @@ import Button from "@/components/ui/button/Button";
 import { Modal, ModalBody, ModalFooter, ModalHeader } from "@/components/ui/modal";
 import { getStoredToken, toAuthorizationToken } from "@/utils/session";
 import { withAuth } from "@/utils/withAuth";
+import { bettingApiUrl, fixtureApiUrl, clientId as runtimeClientId } from "@/utils/runtimeConfig";
 
 const POOL_SIZE = 49;
 const SPORT_ID = 1;
@@ -173,23 +174,8 @@ function normalizeList(value: any) {
   return [];
 }
 
-function configuredBase(key: string) {
-  const values: Record<string, string | undefined> = {
-    NEXT_PUBLIC_BASE_URL: process.env.NEXT_PUBLIC_BASE_URL,
-    NEXT_PUBLIC_BETTING_API: process.env.NEXT_PUBLIC_BETTING_API,
-    NEXT_PUBLIC_BETTING_API_URL: process.env.NEXT_PUBLIC_BETTING_API_URL,
-    NEXT_PUBLIC_FIXTURE_API: process.env.NEXT_PUBLIC_FIXTURE_API,
-    NEXT_PUBLIC_FIXTURE_API_URL: process.env.NEXT_PUBLIC_FIXTURE_API_URL,
-  };
-
-  return values[key]?.replace(/\/+$/, "") ?? "";
-}
-
-function envBase(...keys: string[]) {
-  for (const key of keys) {
-    const value = configuredBase(key);
-    if (value) return value;
-  }
+function envBase(..._keys: string[]): string {
+  // Legacy shim — not used; real URLs come from runtimeConfig below
   return "";
 }
 
@@ -290,9 +276,9 @@ function dateTime(value?: string) {
 }
 
 function FixturesPage() {
-  const fixtureBase = envBase("NEXT_PUBLIC_FIXTURE_API", "NEXT_PUBLIC_FIXTURE_API_URL");
-  const bettingBase = envBase("NEXT_PUBLIC_BETTING_API", "NEXT_PUBLIC_BETTING_API_URL", "NEXT_PUBLIC_BASE_URL");
-  const clientId = process.env.NEXT_PUBLIC_CLIENT_ID ?? "";
+  const fixtureBase = fixtureApiUrl();
+  const bettingBase = bettingApiUrl();
+  const clientId = runtimeClientId();
 
   const [activeView, setActiveView] = useState<"current" | "create">("current");
   const [dateOptions] = useState<DateOption[]>(() => buildDateOptions());
