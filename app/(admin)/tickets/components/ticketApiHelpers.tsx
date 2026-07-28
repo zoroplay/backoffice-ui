@@ -123,22 +123,67 @@ export function BetDetailsPanel({ bet }: { bet: AnyRecord }) {
   }
 
   return (
-    <div className="space-y-2">
-      {selections.map((selection: unknown, index: number) => {
-        const item = asRecord(selection);
-        return (
-          <div
-            key={String(item.id ?? index)}
-            className="grid gap-2 rounded-md border border-gray-200 bg-white p-3 text-xs text-gray-700 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300 md:grid-cols-5"
-          >
-            <span>{String(rowValue(item, ["sport", "sport_name"]))}</span>
-            <span>{String(rowValue(item, ["event", "event_name", "match"]))}</span>
-            <span>{String(rowValue(item, ["market", "market_name"]))}</span>
-            <span>{String(rowValue(item, ["selection", "selection_name", "name"]))}</span>
-            <span>{String(rowValue(item, ["odds", "odd", "price"]))}</span>
-          </div>
-        );
-      })}
+    <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
+      <div className="border-b border-gray-200 px-4 py-3 dark:border-gray-800">
+        <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-200">
+          Bet Lines
+        </h3>
+      </div>
+      <table className="min-w-full divide-y divide-gray-200 text-xs dark:divide-gray-800">
+        <thead className="bg-gray-50 dark:bg-gray-900">
+          <tr>
+            <th className="px-3 py-2 text-left font-semibold text-gray-600 dark:text-gray-300">Sports</th>
+            <th className="px-3 py-2 text-left font-semibold text-gray-600 dark:text-gray-300">Event Date & Time</th>
+            <th className="px-3 py-2 text-left font-semibold text-gray-600 dark:text-gray-300">Event</th>
+            <th className="px-3 py-2 text-left font-semibold text-gray-600 dark:text-gray-300">Market</th>
+            <th className="px-3 py-2 text-left font-semibold text-gray-600 dark:text-gray-300">Your Bet</th>
+            <th className="px-3 py-2 text-left font-semibold text-gray-600 dark:text-gray-300">Odds</th>
+            <th className="px-3 py-2 text-left font-semibold text-gray-600 dark:text-gray-300">Score</th>
+            <th className="px-3 py-2 text-left font-semibold text-gray-600 dark:text-gray-300">Settled At</th>
+            <th className="px-3 py-2 text-left font-semibold text-gray-600 dark:text-gray-300">Status</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-gray-100 dark:divide-gray-900">
+          {selections.map((selection: unknown, index: number) => {
+            const item = asRecord(selection);
+            return (
+              <tr key={String(item.id ?? index)}>
+                <td className="px-3 py-2 text-gray-700 dark:text-gray-300">
+                  {String(rowValue(item, ["sportName", "sport", "sport_name"]))}
+                </td>
+                <td className="px-3 py-2 text-gray-700 dark:text-gray-300">
+                  {formatDate(rowValue(item, ["eventDate", "event_date", "match_date"]))}
+                </td>
+                <td className="px-3 py-2 text-gray-700 dark:text-gray-300">
+                  {String(rowValue(item, ["eventName", "event", "event_name", "match"]))}
+                </td>
+                <td className="px-3 py-2 text-gray-700 dark:text-gray-300">
+                  {String(rowValue(item, ["marketName", "market", "market_name"]))}
+                </td>
+                <td className="px-3 py-2 text-gray-700 dark:text-gray-300">
+                  {String(rowValue(item, ["outcomeName", "selection", "selection_name", "name"]))}
+                </td>
+                <td className="px-3 py-2 text-gray-700 dark:text-gray-300">
+                  {String(rowValue(item, ["odds", "odd", "price"]))}
+                </td>
+                <td className="px-3 py-2 text-gray-700 dark:text-gray-300">
+                  {String(rowValue(item, ["score"], "-"))}
+                </td>
+                <td className="px-3 py-2 text-gray-700 dark:text-gray-300">
+                  {item.status !== -1
+                    ? formatDate(rowValue(item, ["settledAt", "settled_at"], "Settled"))
+                    : "Not Settled"}
+                </td>
+                <td className="px-3 py-2 text-gray-700 dark:text-gray-300">
+                  <span className={item.status === 1 ? "text-green-600" : item.status === 0 ? "text-red-600" : ""}>
+                    {String(rowValue(item, ["statusDescription", "status_description"], "-"))}
+                  </span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }

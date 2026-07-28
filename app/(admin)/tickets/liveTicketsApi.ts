@@ -1,4 +1,5 @@
 import { GETREQUEST } from "@/utils/base_request";
+import { bettingApiUrl, clientId as runtimeClientId } from "@/utils/runtimeConfig";
 
 type AnyRecord = Record<string, any>;
 
@@ -38,17 +39,6 @@ function numberValue(value: unknown, fallback: number) {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
-function envBase(...keys: string[]) {
-  for (const key of keys) {
-    const value = process.env[key as keyof NodeJS.ProcessEnv];
-    if (typeof value === "string" && value.trim()) {
-      return value.replace(/\/+$/, "");
-    }
-  }
-
-  return "";
-}
-
 function externalUrl(base: string, path: string) {
   return `${base.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
 }
@@ -57,16 +47,9 @@ export async function fetchBetHistoryPage(
   filter: BetHistorySearchFilter,
   page = 1
 ): Promise<TicketSearchResult> {
-  const bettingBase = envBase(
-    "NEXT_PUBLIC_BETTING_API",
-    "NEXT_PUBLIC_BETTING_API_URL",
-    "NEXT_PUBLIC_BASE_URL"
-  );
-  const clientId = filter.clientId || process.env.NEXT_PUBLIC_CLIENT_ID || "";
-
-  if (!bettingBase || !clientId) {
-    throw new Error("Betting API or client ID is not configured.");
-  }
+  // Use runtimeConfig which has staging fallbacks built in
+  const bettingBase = bettingApiUrl();
+  const clientId = filter.clientId || runtimeClientId();
 
   const query = new URLSearchParams();
   query.set("page", String(page));

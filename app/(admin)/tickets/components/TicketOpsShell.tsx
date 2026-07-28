@@ -121,23 +121,28 @@ export function TicketFilters({ filters }: { filters: Filter[] }) {
 export function TicketSection({
   title,
   description,
+  action,
   children,
 }: {
   title: string;
   description?: string;
+  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
-      <div className="border-b border-gray-200 px-5 py-4 dark:border-gray-800">
-        <h2 className="text-base font-semibold text-gray-900 dark:text-white">
-          {title}
-        </h2>
-        {description ? (
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            {description}
-          </p>
-        ) : null}
+      <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-gray-800">
+        <div>
+          <h2 className="text-base font-semibold text-gray-900 dark:text-white">
+            {title}
+          </h2>
+          {description ? (
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+              {description}
+            </p>
+          ) : null}
+        </div>
+        {action ? <div>{action}</div> : null}
       </div>
       <div className="p-5">{children}</div>
     </section>

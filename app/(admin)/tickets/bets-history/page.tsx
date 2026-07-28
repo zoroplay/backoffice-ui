@@ -1,7 +1,8 @@
 "use client";
 
 import { Fragment, useEffect, useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, Download } from "lucide-react";
+import Link from "next/link";
 import { toast } from "sonner";
 
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
@@ -60,6 +61,7 @@ type BetsHistoryRow = {
   betType: string;
   created: string;
   username: string;
+  userId: string;
   statusCode: number;
   statusDescription: string;
   totalOdd: string;
@@ -154,6 +156,7 @@ function mapBet(value: unknown, index: number): BetsHistoryRow {
     betType: String(rowValue(bet, ["betType", "bet_type"], "-")),
     created: String(rowValue(bet, ["created", "created_at"], "")),
     username: String(rowValue(bet, ["username"], "-")),
+    userId: String(rowValue(bet, ["userId", "user_id"], "")),
     statusCode: toNumber(rowValue(bet, ["status"], -99)),
     statusDescription: String(rowValue(bet, ["statusDescription", "status_description"], "-")),
     totalOdd: String(rowValue(bet, ["totalOdd", "total_odd", "odds"], "-")),
@@ -312,15 +315,28 @@ function BetsHistoryPage() {
   return (
     <div className="space-y-6 p-4">
       <PageBreadcrumb pageTitle="Bet History" />
-      <TicketSection title="Filters">
+      <TicketSection
+        title="Filters"
+        action={
+          <button
+            type="button"
+            title="Export to CSV"
+            disabled={loading || !rows.length}
+            onClick={() => downloadCsv(rows)}
+            className="flex items-center justify-center rounded-md p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-900 focus:outline-none dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white disabled:opacity-50"
+          >
+            <Download size={18} />
+          </button>
+        }
+      >
         <form
-          className="space-y-4"
+          className="space-y-3"
           onSubmit={(event) => {
             event.preventDefault();
             void getResults(1);
           }}
         >
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
+          <div className="flex flex-wrap items-center gap-3">
             <select
               value={filter.period}
               onChange={(event) =>
@@ -346,7 +362,7 @@ function BetsHistoryPage() {
                   period: "date_range",
                 }))
               }
-              placeholder="YYYY-MM-DD HH:mm:ss"
+              type="date"
               className={inputClassName}
             />
             <input
@@ -358,7 +374,7 @@ function BetsHistoryPage() {
                   period: "date_range",
                 }))
               }
-              placeholder="YYYY-MM-DD HH:mm:ss"
+              type="date"
               className={inputClassName}
             />
             <select
@@ -398,9 +414,6 @@ function BetsHistoryPage() {
               <option value="flex">Flex</option>
               <option value="cut_one">Cut One</option>
             </select>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
             <select
               value={String(filter.is_booked)}
               onChange={(event) =>
@@ -438,24 +451,20 @@ function BetsHistoryPage() {
               <option value="prematch">Prematch</option>
               <option value="live">Live</option>
             </select>
-            <div className="flex items-center text-sm font-medium text-gray-700 dark:text-gray-300">
+          </div>
+
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between pt-2">
+            <div className="flex items-center whitespace-nowrap text-sm font-medium text-gray-700 dark:text-gray-300">
               No. of Tickets: {Number(totalTickets || 0).toLocaleString()}
             </div>
-            <div className="flex justify-end gap-2">
-              <Button type="submit" disabled={loading}>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="submit" size="sm" disabled={loading}>
                 {loading ? "Searching..." : "Search"}
               </Button>
               <Button
                 type="button"
                 variant="outline"
-                disabled={loading || !rows.length}
-                onClick={() => downloadCsv(rows)}
-              >
-                Export
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
+                size="sm"
                 onClick={() => {
                   const next = defaultFilter();
                   setFilter(next);
@@ -524,7 +533,16 @@ function BetsHistoryPage() {
                         {formatDate(bet.created)}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-gray-700 dark:text-gray-300">
-                        {bet.username}
+                        {bet.userId ? (
+                          <Link
+                            href={`/player-management/player-info/${bet.userId}`}
+                            className="font-medium text-brand-600 hover:text-brand-700 dark:text-brand-300"
+                          >
+                            {bet.username}
+                          </Link>
+                        ) : (
+                          bet.username
+                        )}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3">
                         <TicketBadge tone={statusTone(bet.statusCode)}>
@@ -606,6 +624,6 @@ function BetsHistoryPage() {
 }
 
 const inputClassName =
-  "h-10 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
+  "h-9 w-full sm:w-[160px] md:w-[170px] rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-800 outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
 
 export default withAuth(BetsHistoryPage);
