@@ -692,41 +692,6 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       {
-        source: "/ContentManagement/JackpotManagement",
-        destination: "/content-management/jackpot-management",
-        permanent: false,
-      },
-      {
-        source: "/ContentManagement/Jackpots/List",
-        destination: "/jackpots",
-        permanent: false,
-      },
-      {
-        source: "/ContentManagement/Jackpots/AddNew",
-        destination: "/jackpots/add-new",
-        permanent: false,
-      },
-      {
-        source: "/ContentManagement/Jackpots/WeeklyJackpots",
-        destination: "/jackpots/weekly-jackpots",
-        permanent: false,
-      },
-      {
-        source: "/ContentManagement/Jackpots/TicketJackpots",
-        destination: "/jackpots/ticket-jackpots",
-        permanent: false,
-      },
-      {
-        source: "/ContentManagement/Jackpots/Tickets",
-        destination: "/jackpots/jackpot-tickets",
-        permanent: false,
-      },
-      {
-        source: "/ContentManagement/Jackpots/:Edit",
-        destination: "/jackpots/:Edit",
-        permanent: false,
-      },
-      {
         source: "/ContentManagement/SiteMenu",
         destination: "/content-management/site-menu",
         permanent: false,
@@ -795,7 +760,7 @@ const nextConfig: NextConfig = {
   },
   webpack(config) {
     // Grab the existing rule that handles SVG imports
-    const fileLoaderRule = config.module.rules.find((rule) =>
+    const fileLoaderRule = config.module.rules.find((rule: any) =>
       rule.test?.test?.('.svg'),
     )
 
