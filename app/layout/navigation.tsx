@@ -127,16 +127,6 @@ export const navItems: NavItem[] = [
     ],
   },
   {
-    icon: <ShootingStarIcon />,
-    name: "Jackpots",
-    permission: PermissionName.JACKPOT,
-    subItems: [
-      { name: "Weekly Jackpots", path: "/jackpots/weekly-jackpots" },
-      { name: "Ticket Jackpots", path: "/jackpots/ticket-jackpots" },
-      { name: "Tickets", path: "/jackpots/jackpot-tickets" },
-    ],
-  },
-  {
     icon: <ChatIcon />,
     name: "Communications",
     permission: PermissionName.COMMUNICATIONS,
@@ -187,7 +177,11 @@ export const navItems: NavItem[] = [
     icon: <CasinoSlotIcon />,
     name: "Casino",
     permission: PermissionName.CASINO,
-    path: "/casino",
+    subItems: [
+      { name: "Casino Lobby", path: "/casino" },
+      { name: "Casino Management", path: "/casino/reporting" },
+      { name: "Bets History", path: "/casino/bets-history" },
+    ],
   },
   {
     icon: <GiftBoxIcon />,
