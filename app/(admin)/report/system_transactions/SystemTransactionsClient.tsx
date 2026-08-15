@@ -402,8 +402,9 @@ export default function SystemTransactionsClient() {
 function DateInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return (
     <label className="relative block">
-      <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+      <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" size={16} />
       <input
+        type="date"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className="h-10 w-full rounded-md border border-gray-300 pl-9 pr-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"

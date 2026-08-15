@@ -258,8 +258,29 @@ export default function AccountingReportClient() {
 function DateInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return (
     <label className="relative block">
-      <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-      <input value={value} onChange={(event) => onChange(event.target.value)} className="h-10 w-full rounded-md border border-gray-300 pl-9 pr-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
+      <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" size={16} />
+      <input
+        type="date"
+        value={toInputDate(value)}
+        onChange={(event) => {
+          const ymd = event.target.value; // YYYY-MM-DD
+          if (!ymd) { onChange(""); return; }
+          // Preserve existing time part or use start-of-day default
+          const existingTime = value.includes(" ") ? value.split(" ")[1] : "00:00:00";
+          // Detect state format from existing value
+          const existingDate = value.split(" ")[0];
+          const existingParts = existingDate.split("-");
+          if (existingParts.length === 3 && existingParts[0].length === 4) {
+            // State stores YYYY-MM-DD (possibly with time)
+            onChange(value.includes(" ") ? `${ymd} ${existingTime}` : ymd);
+          } else {
+            // State stores DD-MM-YYYY HH:mm:ss
+            const [y, m, d] = ymd.split("-");
+            onChange(`${d}-${m}-${y} ${existingTime}`);
+          }
+        }}
+        className="h-10 w-full rounded-md border border-gray-300 pl-9 pr-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+      />
     </label>
   );
 }

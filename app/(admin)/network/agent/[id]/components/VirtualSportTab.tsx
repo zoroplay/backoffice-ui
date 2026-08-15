@@ -248,8 +248,8 @@ export default function VirtualSportTab({ agentId }: VirtualSportTabProps) {
             <option value="last_30_days">Last 30 Days</option>
             <option value="date_range">Date Range</option>
           </select>
-          <input value={filter.from} onChange={(event) => updateFilter("from", event.target.value)} className="h-10 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
-          <input value={filter.to} onChange={(event) => updateFilter("to", event.target.value)} className="h-10 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
+          <input type="date" value={filter.from ? filter.from.split(" ")[0].split("-").reverse().join("-") : ""} onChange={(event) => updateFilter("from", event.target.value ? `${event.target.value.split("-").reverse().join("-")} 00:00:00` : "")} className="h-10 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
+          <input type="date" value={filter.to ? filter.to.split(" ")[0].split("-").reverse().join("-") : ""} onChange={(event) => updateFilter("to", event.target.value ? `${event.target.value.split("-").reverse().join("-")} 23:59:59` : "")} className="h-10 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
           <select value={filter.bet_type} onChange={(event) => updateFilter("bet_type", event.target.value)} className="h-10 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-white">
             <option value="">Bet Type</option>
             <option value="single">Single Bet</option>

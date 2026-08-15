@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { DateRangeFields } from "@/components/common/DateRangeFields";
 import Button from "@/components/ui/button/Button";
 import { formatDate, money, type Pagination } from "@/app/(admin)/tickets/components/ticketApiHelpers";
 import {
@@ -76,32 +77,21 @@ export function PlayerInfoTransactionsTab({ playerId }: { playerId: string }) {
   return (
     <div className="space-y-4">
       <form
-        className="grid gap-3 rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-950 md:grid-cols-[1fr_1fr_1fr_auto_auto]"
+        className="grid gap-3 rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-950 md:grid-cols-[2fr_1fr_auto_auto]"
         onSubmit={(event) => {
           event.preventDefault();
           void loadTransactions(1, filters);
         }}
       >
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-          Start Date
-          <input
-            type="date"
-            value={filters.startDate}
-            onChange={(event) =>
-              setFilters((current) => ({ ...current, startDate: event.target.value }))
+          Date Range
+          <DateRangeFields
+            startValue={filters.startDate}
+            endValue={filters.endDate}
+            onChange={({ startValue, endValue }) =>
+              setFilters((current) => ({ ...current, startDate: startValue, endDate: endValue }))
             }
-            className="mt-2 h-10 w-full rounded-md border border-gray-300 px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-          />
-        </label>
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-          End Date
-          <input
-            type="date"
-            value={filters.endDate}
-            onChange={(event) =>
-              setFilters((current) => ({ ...current, endDate: event.target.value }))
-            }
-            className="mt-2 h-10 w-full rounded-md border border-gray-300 px-3 text-sm dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+            className="mt-2"
           />
         </label>
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">

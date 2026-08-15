@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { DateRangeFields } from "@/components/common/DateRangeFields";
 import Button from "@/components/ui/button/Button";
 import { useAuth } from "@/context/AuthContext";
 import { GETREQUEST, POSTREQUEST } from "@/utils/base_request";
@@ -339,15 +340,14 @@ export default function PoolsTicketLookup({ variant }: { variant: TicketVariant 
                 </option>
               ))}
             </select>
-            <input
-              value={filters.from}
-              onChange={(event) => setFilters((current) => ({ ...current, from: event.target.value }))}
-              className="h-10 rounded-md border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900"
-            />
-            <input
-              value={filters.to}
-              onChange={(event) => setFilters((current) => ({ ...current, to: event.target.value }))}
-              className="h-10 rounded-md border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900"
+            <DateRangeFields
+              startValue={filters.from}
+              endValue={filters.to}
+              format="dmy-date-time"
+              onChange={({ startValue, endValue }) =>
+                setFilters((current) => ({ ...current, period: "date_range", from: startValue, to: endValue }))
+              }
+              className="md:col-span-2"
             />
             <select
               value={filters.week}

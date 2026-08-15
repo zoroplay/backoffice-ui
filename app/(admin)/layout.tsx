@@ -60,12 +60,12 @@ function MainContent({ children }: { children: React.ReactNode }) {
   const mainContentMargin = isMobileOpen
     ? "ml-0"
     : isExpanded || isHovered
-    ? "lg:ml-[290px]"
+    ? "lg:ml-[270px]"
     : "lg:ml-[90px]";
 
   return (
     <div
-      className={`fixed inset-0 ${mainContentMargin} flex flex-col transition-all duration-300 ease-in-out`}
+      className={`fixed inset-0 ${mainContentMargin} flex flex-col overflow-x-hidden transition-all duration-300 ease-in-out`}
     >
       {/* Fixed Header */}
       <AppHeader />

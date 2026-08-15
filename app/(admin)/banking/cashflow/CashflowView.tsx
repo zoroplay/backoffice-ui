@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { DateRangeFields } from "@/components/common/DateRangeFields";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Input from "@/components/form/input/InputField";
 import TextArea from "@/components/form/input/TextArea";
@@ -655,8 +656,15 @@ function MovementToolbar({
         <Button type="button" variant="outline" startIcon={<Plus size={16} />} onClick={onAdd}>Add</Button>
       </div>
       <SelectField label="Branch" value={filters.branch_id} onChange={(branch_id) => onChange((prev) => ({ ...prev, branch_id }))} options={agents} />
-      <TextField label="From" value={filters.start_date} onChange={(start_date) => onChange((prev) => ({ ...prev, start_date }))} />
-      <TextField label="To" value={filters.end_date} onChange={(end_date) => onChange((prev) => ({ ...prev, end_date }))} />
+      <DateRangeFields
+        startValue={filters.start_date}
+        endValue={filters.end_date}
+        format="dmy-date"
+        onChange={({ startValue, endValue }) =>
+          onChange((prev) => ({ ...prev, start_date: startValue, end_date: endValue }))
+        }
+        className="xl:col-span-2"
+      />
       <SelectField label="Status" value={filters.status} onChange={(status) => onChange((prev) => ({ ...prev, status }))} options={statusOptions} />
       <div className="flex items-end">
         <Button type="button" onClick={onApply}>Apply {title}</Button>

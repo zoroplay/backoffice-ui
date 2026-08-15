@@ -309,7 +309,7 @@ export default function SoccerSpecialsClient() {
                 </select>
 
                 <input
-                  type="datetime-local"
+                  type="date"
                   value={specialForm.start_date.replace(" ", "T").slice(0, 16)}
                   onChange={(event) =>
                     setSpecialForm((current) => ({

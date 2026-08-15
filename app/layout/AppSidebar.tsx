@@ -7,7 +7,7 @@ import { X } from "lucide-react";
 import { useSidebar } from "@/context/SidebarContext";
 import { useAuth } from "@/context/AuthContext";
 import { ChevronDownIcon, HorizontaLDots } from "../icons/index";
-import { navItems, othersItems, type NavItem } from "./navigation";
+import { navItems, type NavItem } from "./navigation";
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered, toggleMobileSidebar } = useSidebar();
@@ -155,8 +155,8 @@ const AppSidebar: React.FC = () => {
   useEffect(() => {
     let submenuMatched = false;
 
-    ["main", "others"].forEach((menuType) => {
-      const items = visibleMenuItems(menuType === "main" ? navItems : othersItems);
+    ["main"].forEach((menuType) => {
+      const items = visibleMenuItems(navItems);
 
       items.forEach((nav, index) => {
         nav.subItems?.forEach((subItem) => {
@@ -197,7 +197,7 @@ const AppSidebar: React.FC = () => {
 
   return (
     <aside
-      className={`fixed left-0 top-0 z-[60] flex h-screen flex-col border-r border-gray-200 bg-white px-5 pt-0 text-gray-900 transition-all duration-300 ease-in-out dark:border-gray-800 dark:bg-gray-900
+      className={`fixed left-0 top-0 z-[60] box-border flex h-screen flex-col border-r border-gray-200 bg-white px-5 pt-0 text-gray-900 transition-all duration-300 ease-in-out dark:border-gray-800 dark:bg-gray-900
         ${isExpanded || isMobileOpen ? "w-[270px]" : isHovered ? "w-[270px]" : "w-[90px]"}
         ${isMobileOpen ? "translate-x-0" : "-translate-x-full"}
         lg:translate-x-0`}
@@ -247,16 +247,6 @@ const AppSidebar: React.FC = () => {
               {renderMenuItems(navItems, "main")}
             </div>
 
-            <div>
-              <h2
-                className={`mb-4 flex text-xs uppercase leading-[20px] text-gray-400 ${
-                  !isExpanded && !isHovered ? "lg:justify-center" : "justify-start"
-                }`}
-              >
-                {isExpanded || isHovered || isMobileOpen ? "Others" : <HorizontaLDots />}
-              </h2>
-              {renderMenuItems(othersItems, "others")}
-            </div>
           </div>
         </nav>
       </div>

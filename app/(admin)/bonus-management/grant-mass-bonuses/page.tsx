@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { DateRangeFields } from "@/components/common/DateRangeFields";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import Button from "@/components/ui/button/Button";
 import { GETREQUEST, POSTREQUEST } from "@/utils/base_request";
@@ -343,7 +344,7 @@ function GrantMassBonusesPage() {
           getResults(1);
         }}
       >
-        <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr_1.4fr_1.5fr]">
+        <div className="grid gap-4 lg:grid-cols-[1fr_2.8fr_1.5fr]">
           <select
             value={filters.period}
             onChange={(event) => setFilters((current) => dateRangeForPeriod(event.target.value, current))}
@@ -363,16 +364,13 @@ function GrantMassBonusesPage() {
                 {label}
               </option>
             ))}
-          </select>
-          <input
-            value={filters.from}
-            onChange={(event) => setFilters((current) => ({ ...current, from: event.target.value }))}
-            className="h-10 rounded-md border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900"
-          />
-          <input
-            value={filters.to}
-            onChange={(event) => setFilters((current) => ({ ...current, to: event.target.value }))}
-            className="h-10 rounded-md border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-900"
+          </select>          <DateRangeFields
+            startValue={filters.from}
+            endValue={filters.to}
+            format="iso-date-time"
+            onChange={({ startValue, endValue }) =>
+              setFilters((current) => ({ ...current, period: "date_range", from: startValue, to: endValue }))
+            }
           />
           <select
             value={filters.filterType}

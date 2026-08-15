@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 
+import { DateRangeFields } from "@/components/common/DateRangeFields";
+
 import {
   formatMoney,
   formatNumber,
@@ -41,21 +43,18 @@ export default function LuckyBallsCommissionClient() {
   return (
     <div className="space-y-6">
       <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-950">
-        <form className="grid gap-4 md:grid-cols-[1fr_1fr_auto]" aria-label="Lucky Balls commission search">
+        <form className="grid gap-4 md:grid-cols-[1fr_auto]" aria-label="Lucky Balls commission search">
           <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-            From
-            <input
-              value={fromDate}
-              onChange={(event) => setFromDate(event.target.value)}
-              className="mt-2 h-10 w-full rounded-md border border-gray-300 px-3 text-sm dark:border-gray-700 dark:bg-gray-900"
-            />
-          </label>
-          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-            To
-            <input
-              value={toDate}
-              onChange={(event) => setToDate(event.target.value)}
-              className="mt-2 h-10 w-full rounded-md border border-gray-300 px-3 text-sm dark:border-gray-700 dark:bg-gray-900"
+            Date Range
+            <DateRangeFields
+              startValue={fromDate}
+              endValue={toDate}
+              format="dmy-date"
+              onChange={({ startValue, endValue }) => {
+                setFromDate(startValue);
+                setToDate(endValue);
+              }}
+              className="mt-2"
             />
           </label>
           <button

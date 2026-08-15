@@ -258,7 +258,7 @@ function RegistrationReportClient() {
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
             From
             <input
-              type="datetime-local"
+              type="date"
               value={formatDateTimeInput(filters.from)}
               onChange={(event) =>
                 setFilters((current) => ({
@@ -274,7 +274,7 @@ function RegistrationReportClient() {
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
             To
             <input
-              type="datetime-local"
+              type="date"
               value={formatDateTimeInput(filters.to)}
               onChange={(event) =>
                 setFilters((current) => ({

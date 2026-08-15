@@ -377,7 +377,7 @@ function ActivityLogsPage() {
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
             From
             <input
-              type="datetime-local"
+              type="date"
               value={formatInputDateTime(filters.from)}
               onChange={(event) =>
                 setFilters((current) => ({
@@ -393,7 +393,7 @@ function ActivityLogsPage() {
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
             To
             <input
-              type="datetime-local"
+              type="date"
               value={formatInputDateTime(filters.to)}
               onChange={(event) =>
                 setFilters((current) => ({

@@ -187,13 +187,13 @@ function TaxReportPage() {
               ))}
             </select>
 
-            <input
+            <input type="date"
               value={filters.from}
               onChange={(event) => setFilters((current) => ({ ...current, from: event.target.value, period: "date_range" }))}
               className={inputClassName}
             />
 
-            <input
+            <input type="date"
               value={filters.to}
               onChange={(event) => setFilters((current) => ({ ...current, to: event.target.value, period: "date_range" }))}
               className={inputClassName}

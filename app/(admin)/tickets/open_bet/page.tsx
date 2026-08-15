@@ -325,12 +325,12 @@ export default function OpenBetsPage() {
               <option value="last_30_days">Last 30 Days</option>
               <option value="date_range">Date Range</option>
             </select>
-            <input
+            <input type="date"
               value={filter.from}
               onChange={(event) => updateFilter("from", event.target.value)}
               className="h-10 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
             />
-            <input
+            <input type="date"
               value={filter.to}
               onChange={(event) => updateFilter("to", event.target.value)}
               className="h-10 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 outline-none focus:border-brand-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"

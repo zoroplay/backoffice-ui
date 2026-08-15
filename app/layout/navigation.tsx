@@ -77,22 +77,8 @@ export const navItems: NavItem[] = [
     ],
   },
   {
-    icon: <UserCircleIcon />,
-    name: "Player Management",
-    permission: PermissionName.PLAYER_MANAGEMENT,
-    subItems: [
-      { name: "Player Search", path: "/player-management/player-search" },
-      { name: "Online Players Report", path: "/player-management/online-players-report" },
-      { name: "Registration Report", path: "/player-management/registration-report" },
-      { name: "Player Segmentation", path: "/player-management/player-segmentation", permission: PermissionName.PLAYER_SEGMENTATION },
-      { name: "Campaign Triggers", path: "/player-management/campaign-triggers", permission: PermissionName.PLAYER_SEGMENTATION },
-      { name: "Inactive Players Report", path: "/player-management/inactive-players-report" },
-      { name: "Frozen Account Report", path: "/player-management/frozen-account-report" },
-    ],
-  },
-  {
     icon: <GroupIcon />,
-    name: "Network",
+    name: "Operator Network",
     permission: PermissionName.NETWORK,
     subItems: [
       { name: "Agency List", path: "/network/agency-list" },
@@ -102,124 +88,28 @@ export const navItems: NavItem[] = [
     ],
   },
   {
-    icon: <DollarLineIcon />,
-    name: "Banking",
-    permission: PermissionName.BANKING,
-    subItems: [
-      { name: "Deposits/Withdrawals Manager", path: "/banking/deposits-withdrawals" },
-      { name: "Retail Cash Sales", path: "/banking/retail-cash-sales" },
-      { name: "CashFlow", path: "/banking/cashflow" },
-    ],
-  },
-  {
-    icon: <Gift />,
-    name: "Bonus Management",
-    permission: PermissionName.BONUS_MANAGEMENT,
-    subItems: [
-      { name: "Player Bonuses", path: "/bonus-management/player-bonuses" },
-      { name: "Bonus Campaigns", path: "/bonus-management/bonus-campaigns" },
-      { name: "Multibet Bonus", path: "/bonus-management/multibet-bonus" },
-      { name: "Grant Mass Bonuses", path: "/bonus-management/grant-mass-bonuses" },
-      { name: "Cashout", path: "/bonus-management/cashout", permission: PermissionName.CASHOUT_SETTINGS },
-      { name: "CUT (X)", path: "/bonus-management/cut-x", permission: PermissionName.CUT_X_SETTINGS },
-      { name: "Player Bonuses Report", path: "/bonus-management/player-bonuses-report" },
-      { name: "Power Bonus Report", path: "/bonus-management/power-bonus-report" },
-    ],
-  },
-  {
-    icon: <ChatIcon />,
-    name: "Communications",
-    permission: PermissionName.COMMUNICATIONS,
-    subItems: [
-      { name: "Player Messages", path: "/communications/player-messages" },
-      { name: "Network Messsages", path: "/communications/network-messages" },
-      { name: "Mass Inbox Messages", path: "/communications/mass-inbox-messages" },
-      { name: "SMS settings", path: "/communications/sms-settings" },
-    ],
-  },
-  {
-    icon: <PencilIcon />,
-    name: "Risk Management",
-    permission: PermissionName.RISK_MANAGEMENT,
-    subItems: [
-      { name: "Betting Parameters", path: "/risk-management/betting-parameters", permission: PermissionName.NETWORK_SETTINGS },
-      { name: "Liability", path: "/risk-management/liability" },
-      { name: "Profitability", path: "/risk-management/profitability" },
-      { name: "Manual Odds Adjustment", path: "/content-management/book-odds" },
-      { name: "Event & Odds Margins", path: "/content-management/events" },
-    ],
-  },
-  {
-    icon: <SportsBallsIcon />,
-    name: "Pools Management",
-    permission: PermissionName.POOLS_MANAGEMENT,
-    subItems: [
-      { name: "Fixtures", path: "/pools-management/fixtures" },
-      { name: "Tickets", path: "/pools-management/sales-overview" },
-      { name: "Coupon Tickets", path: "/pools-management/coupon-sales" },
-    ],
-  },
-  {
-    icon: <FileIcon />,
-    name: "Content Management",
-    permission: PermissionName.CONTENT_MANAGEMENT,
-    subItems: [
-      { name: "Site Menu", path: "/content-management/site-menu" },
-      { name: "Sports Menu", path: "/content-management/sports-menu" },
-      { name: "Pages", path: "/content-management/pages" },
-      { name: "Banners", path: "/content-management/banners" },
-      { name: "Messaging", path: "/content-management/messaging" },
-      { name: "Markets Manager", path: "/content-management/markets-manager" },
-      { name: "Top Bets", path: "/content-management/top-bets" },
-    ],
-  },
-  {
-    icon: <CasinoSlotIcon />,
-    name: "Casino",
-    permission: PermissionName.CASINO,
-    subItems: [
-      { name: "Casino Lobby", path: "/casino" },
-      { name: "Casino Management", path: "/casino/reporting" },
-      { name: "Bets History", path: "/casino/bets-history" },
-    ],
-  },
-  {
-    icon: <GiftBoxIcon />,
-    name: "Promotions",
-    permission: PermissionName.PROMOTIONS,
-    path: "/promotions",
-  },
-  {
     icon: <UserIcon />,
     name: "User Management",
     permission: PermissionName.USER_MANAGEMENT,
     subItems: [
       { name: "Users", path: "/user-management/users", permission: PermissionName.USER_MANAGEMENT },
-      { name: "Roles & Permissions", path: "/user-management/roles-permissions", permission: PermissionName.ROLES_AND_PERMISSIONS },
-      { name: "Activity Logs", path: "/user-management/activity-logs", permission: PermissionName.ACTIVITY_LOGS },
-      { name: "Change Password", path: "/change-password" },
+      { name: "Create Client", path: "/user-management/users", permission: PermissionName.USER_MANAGEMENT },
     ],
   },
 ];
 
-export const othersItems: NavItem[] = [
-  {
-    icon: <PlugInIcon />,
-    name: "Configurations",
-    subItems: [
-      { name: "General", path: "/configurations/general", permission: PermissionName.CONFIGURATIONS },
-      { name: "Commission Settings", path: "/configurations/commission-settings", permission: PermissionName.CONFIGURATIONS },
-      { name: "Commission Bonus Groups", path: "/configurations/commission-bonus-groups", permission: PermissionName.CONFIGURATIONS },
-      { name: "Payment Methods", path: "/configurations/payment-methods", permission: PermissionName.CONFIGURATIONS },
-      { name: "Priority Settings", path: "/configurations/sport-priorities", permission: PermissionName.CONFIGURATIONS },
-      { name: "Market Settings", path: "/configurations/market-settings", permission: PermissionName.CONFIGURATIONS },
-      { name: "Game Keys", path: "/configurations/game-keys", permission: PermissionName.CONFIGURATIONS },
-      { name: "Tipster Settings", path: "/configurations/tipster-settings", permission: PermissionName.TIPSTER_SETTINGS },
-      { name: "Exposure Monitor Settings", path: "/configurations/exposure-monitor-settings", permission: PermissionName.EXPOSURE_MONITOR_SETTINGS },
-      { name: "Trust Threshold", path: "/configurations/trust-threshold", permission: PermissionName.CONFIGURATIONS },
-    ],
-  },
-];
+// The following modules are intentionally hidden per the current sidebar requirement:
+// - Banking
+// - Bonus Management
+// - Communications
+// - Risk Management
+// - Pools Management
+// - Content Management
+// - Casino
+// - Promotions
+// - Player Management
+// - Other configuration sections
+
 
 type RoutePermissionRule = {
   pathPrefix: string;
@@ -258,7 +148,7 @@ const buildRoutePermissionRules = (items: NavItem[]) => {
   return rules.sort((left, right) => right.pathPrefix.length - left.pathPrefix.length);
 };
 
-const routePermissionRules = buildRoutePermissionRules([...navItems, ...othersItems]);
+const routePermissionRules = buildRoutePermissionRules(navItems);
 
 export function getRequiredPermissionForRoute(pathname: string) {
   const normalizedPath = normalizePath(pathname);
@@ -274,7 +164,7 @@ export function getRequiredPermissionForRoute(pathname: string) {
 export function getFirstAccessibleRoute(
   canAccess: (permission?: string) => boolean
 ) {
-  for (const item of [...navItems, ...othersItems]) {
+  for (const item of navItems) {
     if (item.path && canAccess(item.permission)) {
       return item.path;
     }
