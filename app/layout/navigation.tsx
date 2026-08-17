@@ -3,22 +3,12 @@
 import React from "react";
 import {
   CalenderIcon,
-  ChatIcon,
-  DollarLineIcon,
-  FileIcon,
-  GiftBoxIcon,
   GridIcon,
   GroupIcon,
-  PencilIcon,
-  PlugInIcon,
-  ShootingStarIcon,
-  SportsBallsIcon,
   TableIcon,
-  UserCircleIcon,
   UserIcon,
-  CasinoSlotIcon,
 } from "../icons/index";
-import { Gift } from "lucide-react";
+import { Building2, Settings } from "lucide-react";
 import { PermissionName } from "@/utils/rbac";
 
 export type NavSubItem = {
@@ -54,6 +44,11 @@ export const navItems: NavItem[] = [
     path: "/dashboard",
   },
   {
+    icon: <Building2 size={20} />,
+    name: "Clients",
+    path: "/clients",
+  },
+  {
     icon: <CalenderIcon />,
     name: "Reporting & BI",
     permission: PermissionName.REPORTING_AND_BI,
@@ -61,9 +56,7 @@ export const navItems: NavItem[] = [
       { name: "Gaming Activities", path: "/report/gaming_activities" },
       { name: "Online Sales", path: "/report/online_sales" },
       { name: "Net Cash Report", path: "/report/net_cash_report" },
-      { name: "Retail Cash Report", path: "/report/retail_cash_report" },
       { name: "Money Transactions", path: "/report/money_transactions" },
-      { name: "Tax Report", path: "/report/tax_report" },
     ],
   },
   {
@@ -71,8 +64,6 @@ export const navItems: NavItem[] = [
     name: "Tickets",
     permission: PermissionName.TICKETS,
     subItems: [
-      { name: "Quick Bet Search", path: "/tickets/bet-search" },
-      { name: "Bets History", path: "/tickets/bets-history" },
       { name: "Exposure Monitor", path: "/tickets/exposure-monitor", permission: PermissionName.EXPOSURE_MONITOR },
     ],
   },
@@ -81,10 +72,7 @@ export const navItems: NavItem[] = [
     name: "Operator Network",
     permission: PermissionName.NETWORK,
     subItems: [
-      { name: "Agency List", path: "/network/agency-list" },
-      { name: "Pending Requests", path: "/network/pending-requests" },
-      { name: "Add New Agent", path: "/network/add-new-agent" },
-      { name: "Commissions", path: "/network/commissions", permission: PermissionName.COMMISSION },
+      { name: "Fund Account", path: "/network/fund-account" },
     ],
   },
   {
@@ -93,12 +81,17 @@ export const navItems: NavItem[] = [
     permission: PermissionName.USER_MANAGEMENT,
     subItems: [
       { name: "Users", path: "/user-management/users", permission: PermissionName.USER_MANAGEMENT },
-      { name: "Create Client", path: "/user-management/users", permission: PermissionName.USER_MANAGEMENT },
+      { name: "Create Client", path: "/user-management/create-client", permission: PermissionName.USER_MANAGEMENT },
     ],
+  },
+  {
+    icon: <Settings size={20} />,
+    name: "Settings",
+    path: "/settings",
   },
 ];
 
-// The following modules are intentionally hidden per the current sidebar requirement:
+// The following modules were removed for the Global BO branch:
 // - Banking
 // - Bonus Management
 // - Communications
@@ -108,7 +101,9 @@ export const navItems: NavItem[] = [
 // - Casino
 // - Promotions
 // - Player Management
-// - Other configuration sections
+// - Lucky Balls
+// - Jackpots
+// - Virtual Sport
 
 
 type RoutePermissionRule = {

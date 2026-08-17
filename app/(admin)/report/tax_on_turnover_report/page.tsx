@@ -331,6 +331,7 @@ function ReportTableSection({
   loading,
   empty,
   colSpan,
+  onExport,
   children,
 }: {
   title: string;

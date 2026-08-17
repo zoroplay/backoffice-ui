@@ -75,11 +75,16 @@ async function buildHeaders(includeJsonContentType = true) {
       : "";
   const signature = apiKey ? await createApiSignature(apiKey) : "";
 
-  const headers: Record<string, string> = {
-    "client-code": clientCode(),
-    "SBE-Client-ID": resolvedClientId,
-    "sbe-client-id": resolvedClientId,
-  };
+  const headers: Record<string, string> = {};
+
+  const resolvedClientCode = clientCode();
+  if (resolvedClientCode) {
+    headers["client-code"] = resolvedClientCode;
+  }
+  if (resolvedClientId) {
+    headers["SBE-Client-ID"] = resolvedClientId;
+    headers["sbe-client-id"] = resolvedClientId;
+  }
 
   if (includeJsonContentType) {
     headers["Content-Type"] = "application/json";

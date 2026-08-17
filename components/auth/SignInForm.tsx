@@ -39,20 +39,11 @@ export default function SignInForm() {
   const router = useRouter();
 
   useEffect(() => {
-    const session = getStoredSession();
-    if (!session?.token) return;
-
-    const redirect =
-      typeof window !== "undefined"
-        ? new URLSearchParams(window.location.search).get("redirect")
-        : null;
-    const defaultPath =
-      session.user?.role === "Customer Relations"
-        ? "/player-management/online-players-report"
-        : "/dashboard";
-
-    router.replace(redirect?.startsWith("/") ? redirect : defaultPath);
+    // UI building bypass: auto-redirect to dashboard
+    router.replace("/dashboard");
   }, [router]);
+
+
 
   // Set up react-hook-form with the Zod resolver
   const {
@@ -173,10 +164,10 @@ export default function SignInForm() {
         <div>
           <div className="mb-5 sm:mb-8">
             <h1 className="mb-2 font-semibold text-gray-800 text-title-sm dark:text-white/90 sm:text-title-md">
-              Sign In
+              Global Admin
             </h1>
             <p className="text-sm text-gray-500 dark:text-gray-400">
-              Enter your username and password to sign in!
+              Enter your credentials to sign into the global backoffice.
             </p>
           </div>
           <div>

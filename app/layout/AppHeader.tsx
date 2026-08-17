@@ -76,7 +76,7 @@ const AppHeader: React.FC = () => {
                 <p className="text-black dark:text-white/90">Engine</p>
               </h1>
               <h2 className="text-xl uppercase font-semibold text-black dark:text-white/90">
-                Software
+                Global Admin
               </h2>
             </div>
           </Link>

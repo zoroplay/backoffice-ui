@@ -8,8 +8,8 @@ import { ThemeProvider } from "./context/ThemeContext";
 // const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "SBE | BackOffice",
-  description: "Backoffice UI",
+  title: "SBE | Global Backoffice",
+  description: "SportBook Engine Global Admin",
 };
 
 export default function RootLayout({

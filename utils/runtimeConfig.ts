@@ -9,6 +9,14 @@ function firstDefined(...values: Array<string | undefined>) {
   return values.find((value) => typeof value === "string" && value.trim().length > 0) ?? "";
 }
 
+export function appMode() {
+  return firstDefined(process.env.NEXT_PUBLIC_APP_MODE) || "client";
+}
+
+export function isGlobalMode() {
+  return appMode() === "global";
+}
+
 export function apiBaseUrl() {
   return firstDefined(
     process.env.NEXT_PUBLIC_BASE_URL,
@@ -43,6 +51,7 @@ export function casinoApiUrl() {
 }
 
 export function clientId() {
+  if (isGlobalMode()) return "";
   return firstDefined(
     process.env.NEXT_PUBLIC_CLIENT_ID,
     process.env.clientId,
@@ -51,6 +60,7 @@ export function clientId() {
 }
 
 export function siteKey() {
+  if (isGlobalMode()) return "";
   return firstDefined(
     process.env.NEXT_PUBLIC_SITE_KEY,
     process.env.siteKey,
@@ -59,5 +69,7 @@ export function siteKey() {
 }
 
 export function clientCode() {
+  if (isGlobalMode()) return "";
   return firstDefined(process.env.NEXT_PUBLIC_CLIENT_CODE);
 }
+

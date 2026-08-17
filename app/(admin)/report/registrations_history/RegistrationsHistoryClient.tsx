@@ -495,6 +495,16 @@ function PlayerResults({
   );
 }
 
+// Helper: convert any date string (DD-MM-YYYY or YYYY-MM-DD with optional time) to YYYY-MM-DD
+function toInputDate(value: string): string {
+  if (!value) return "";
+  const datePart = value.split(" ")[0];
+  const parts = datePart.split("-");
+  if (parts.length !== 3) return "";
+  if (parts[0].length === 4) return datePart; // already YYYY-MM-DD
+  return `${parts[2]}-${parts[1]}-${parts[0]}`; // DD-MM-YYYY → YYYY-MM-DD
+}
+
 function DateInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return (
     <label className="relative block">

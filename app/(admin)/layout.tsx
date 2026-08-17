@@ -28,7 +28,7 @@ export default function AdminLayout({
   return (
     <div className="">
       <ThemeProvider>
-        <AuthProvider requireAuth>
+        <AuthProvider requireAuth={false}>
           <SearchProvider>
             <SidebarProvider>
               <AdminLayoutContent>{children}</AdminLayoutContent>

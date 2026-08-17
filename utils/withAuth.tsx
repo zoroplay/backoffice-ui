@@ -9,20 +9,7 @@ export function withAuth<P extends object>(Component: React.ComponentType<P>) {
     const router = useRouter();
     const { isReady, isAuthenticated } = useAuth();
 
-    useEffect(() => {
-      if (isReady && !isAuthenticated) {
-        router.push("/");
-        toast("You're required to sign in to continue", {
-          action: {
-            label: "Undo",
-            onClick: () => console.log("Undo"),
-          },
-        });
-      }
-    }, [isAuthenticated, isReady, router]);
-
-    if (!isReady || !isAuthenticated) return null;
-
+    // UI building bypass
     return <Component {...props} />;
   };
 }

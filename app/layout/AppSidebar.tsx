@@ -99,9 +99,19 @@ const AppSidebar: React.FC = () => {
                     : "0px",
               }}
             >
-              <ul className="ml-9 mt-2 space-y-1">
-                {nav.subItems.map((subItem) => (
-                  <li key={subItem.name}>
+              <ul className="relative ml-9 mt-2 space-y-1 before:absolute before:left-[-15px] before:top-2 before:bottom-4 before:w-[2px] before:bg-gray-200 dark:before:bg-gray-800">
+                {nav.subItems.map((subItem, idx, arr) => {
+                  const activeIndex = arr.findIndex((s) => isActive(s.path));
+                  return (
+                  <li key={subItem.name} className="relative">
+                    {idx < activeIndex && (
+                      <div className={`absolute left-[-15px] w-[2px] bg-brand-500 z-10 ${idx === 0 ? 'top-2 bottom-0' : 'top-[-4px] bottom-0'}`} />
+                    )}
+                    {idx === activeIndex && (
+                      <div className={`absolute left-[-15px] w-[15px] rounded-bl-xl border-b-[2px] border-l-[2px] border-brand-500 z-10 ${idx === 0 ? 'top-2 h-[calc(50%-8px)]' : 'top-[-4px] h-[calc(50%+4px)]'}`}>
+                        <div className="absolute -right-[3px] bottom-[-3.5px] border-y-[3px] border-l-[4px] border-y-transparent border-l-brand-500" />
+                      </div>
+                    )}
                     <Link
                       href={subItem.path}
                       className={`menu-dropdown-item ${
@@ -135,7 +145,8 @@ const AppSidebar: React.FC = () => {
                       </span>
                     </Link>
                   </li>
-                ))}
+                );
+              })}
               </ul>
             </div>
           )}
@@ -220,14 +231,14 @@ const AppSidebar: React.FC = () => {
               <h1 className="pb-2 text-xl font-semibold text-warning-400 dark:text-warning-500">
                 SportBook <span className="text-black dark:text-white">Engine</span>
               </h1>
-              <h2 className="text-md font-semibold uppercase text-black dark:text-white/90">Software</h2>
+              <h2 className="text-md font-semibold uppercase text-black dark:text-white/90">Global Admin</h2>
             </div>
           ) : (
             <div className="mx-auto hidden max-w-md flex-col items-center dark:block">
               <h1 className="pb-2 text-sm font-semibold text-warning-400 dark:text-warning-500">
                 SportBook <span className="text-black dark:text-white">Engine</span>
               </h1>
-              <h2 className="text-xs font-semibold uppercase text-black dark:text-white/90">Software</h2>
+              <h2 className="text-xs font-semibold uppercase text-black dark:text-white/90">Global Admin</h2>
             </div>
           )}
         </Link>
